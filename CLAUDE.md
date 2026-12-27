@@ -82,15 +82,38 @@ Measured on a PC (not on a radio) with a public-domain KJV text, upper-cased:
 There is no supported way today for an app to keep a large data file. This is
 for Oliver to decide. Do not pick silently. Candidates, none built yet:
 
-- ask the firmware's maintainer for a reserved data area or data-file feature;
+- ask the firmware's maintainer for a reserved data area or data-file feature.
+  Asked on 2026-12-27: https://github.com/MegaTheLEGEND/Open-UV5R-Mini/issues/250
+  (check it for an answer before working on storage);
 - split the text into data packs that are installed as shelf apps, so their
   sectors are claimed, and have the reader app read them with `EXTFLASH_Read`;
 - write raw data into unclaimed shelf sectors (can be overwritten, see above).
 
-The compression format is also not chosen yet. The radio gives an app 1,536
-bytes of variables and a 16 KB scratch buffer, so it must decompress in that.
-
 Use `/grill-me` to work through this decision.
+
+## What is built so far (PC-tested only)
+
+These parts are the same whichever storage route is chosen. None of it has
+run in the emulator or on a radio yet, and there is no app (`USER_APP`) file yet.
+
+- `tools/pack.py` makes the data file from a clone of
+  https://github.com/aruljohn/Bible-kjv (the source text is not kept in this
+  repo). The format is described at the top of that file. Result: 29 books,
+  441 chapters, 534 KB, 134 flash sectors.
+- Compression is raw deflate in independent 4,096-byte blocks, chosen for
+  being standard and simple. A denser word-based code (about 410 KB by
+  estimate) was not built.
+- `src/inflate.c` unpacks one block. `src/bible.c` finds books and chapters,
+  reads text, and cuts it into screen lines of 21 characters at word ends.
+  Both are plain C with no radio calls. The caller passes a function that
+  reads bytes of the data file (on the radio that will be `EXTFLASH_Read`).
+- Working memory: `BIBLE_WORK` = 5,632 bytes, meant to come from the 16 KB
+  scratch buffer, plus a `Bible` struct of about 110 bytes in the app's variables.
+- `tests/run.sh PATH_TO_Bible-kjv` packs the text and runs `tests/test_pc.c`
+  under gcc with the address and undefined-behaviour sanitizers.
+- Not measured: how long unpacking one block takes on the radio. The
+  firmware wants no function to run longer than about 20 ms, so this must
+  be timed on hardware; a block may need to be unpacked over several ticks.
 
 ## Building and testing
 
