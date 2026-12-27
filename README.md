@@ -4,8 +4,8 @@ A King James Bible reader app for the
 [Open UV-5R Mini](https://megathelegend.github.io/Open-UV5R-Mini/) firmware,
 by Oliver Kuy.
 
-Status: project set up, no app code yet. The first decision is where the
-Bible text is kept, since an app is limited to 48 KB. See `CLAUDE.md`.
+Status: project set up, no app code yet. The text will be the New Testament,
+Psalms and Proverbs, kept on the radio's external flash. See `CLAUDE.md`.
 
 ## What is here
 

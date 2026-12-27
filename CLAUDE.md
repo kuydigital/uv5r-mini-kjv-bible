@@ -49,19 +49,46 @@ against the current upstream file first.
   `manifest.json` whose `sources` list has the `USER_APP` file first.
 - Raise `APP_VERSION` with every change, or the Apps page offers no update.
 
-## Open design question: where the Bible text lives
+## Decided: what text, and where it lives
 
-The full KJV is several megabytes of text. The app image is at most 48 KB and
-its saved record at most 4,076 bytes, so the full text cannot be compiled into
-the app or kept in app storage. This has to be decided with Oliver before any
-reader code is written. Do not pick silently. Candidates to investigate, none
-verified yet:
+Oliver decided on 2026-12-27:
 
-- a selection of verses or books compiled in as compressed `static const` data;
-- text sent to the radio on demand from a phone or PC over Bluetooth or the
-  serial cable;
-- free external flash read through the frozen call `EXTFLASH_Read`
-  (frozen calls are not promised to stay the same across a major version).
+- The text lives on the radio's external flash, not inside the app image.
+- The selection is the New Testament plus Psalms and Proverbs. The whole
+  Bible does not fit (see the measurements below).
+
+Facts behind this, from the upstream source at commit `d0be929`
+(`src/driver/extflash.h`, `src/driver/extflash_map.h`, `src/module/shelf.c`,
+`docs/PATCH-UPDATE.md`):
+
+- The external flash is a 2 MB chip. Only `0x100000`-`0x200000` (the app
+  shelf, 255 sectors of 4 KB, 1,020 KB) is open for apps, shared by all of them.
+- An app may call `EXTFLASH_Read` and `EXTFLASH_Program`. Both are frozen
+  calls, and the docs warn that `EXTFLASH_Program` can damage what is stored.
+- The shelf counts every sector that no app's header claims as free. Raw data
+  written there is overwritten by the next app that is installed. Data found
+  before the shelf has its mark is "foreign", and the owner is offered to erase it.
+
+Measured on a PC (not on a radio) with a public-domain KJV text, upper-cased:
+
+| Selection | Raw | 4 KB-block deflate | Word-code estimate |
+| --- | --- | --- | --- |
+| Whole Bible | 4,045 KB | 1,573 KB | 1,265 KB |
+| NT + Psalms + Proverbs | 1,225 KB | 508 KB | 410 KB |
+| New Testament | 928 KB | 383 KB | 312 KB |
+
+## Open design question: how the text is kept safe and loaded
+
+There is no supported way today for an app to keep a large data file. This is
+for Oliver to decide. Do not pick silently. Candidates, none built yet:
+
+- ask the firmware's maintainer for a reserved data area or data-file feature;
+- split the text into data packs that are installed as shelf apps, so their
+  sectors are claimed, and have the reader app read them with `EXTFLASH_Read`;
+- write raw data into unclaimed shelf sectors (can be overwritten, see above).
+
+The compression format is also not chosen yet. The radio gives an app 1,536
+bytes of variables and a 16 KB scratch buffer, so it must decompress in that.
 
 Use `/grill-me` to work through this decision.
 
