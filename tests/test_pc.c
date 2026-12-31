@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../src/bible.h"
+#include "../kjv-bible/bible.h"
 
 static FILE    *s_file;
 static uint32_t s_reads, s_bytes;
@@ -29,7 +29,7 @@ int main(int argc, char **argv)
 	FILE    *rf;
 	uint8_t *ref, buf[300];
 	long     reflen;
-	unsigned total_chapters = 0, lines = 0, longest = 0;
+	unsigned total_chapters = 0, total_verses = 0, lines = 0, longest = 0;
 
 	if (argc != 3)
 		return printf("usage: test_pc DATAFILE REFTEXT\n"), 2;
@@ -47,7 +47,7 @@ int main(int argc, char **argv)
 	CHECK(sizeof(InfWork) == 1536, "InfWork is %u bytes", (unsigned)sizeof(InfWork));
 	CHECK(BIBLE_Open(&b, rd, 0, work) == 0, "open");
 	CHECK(b.text_len == (uint32_t)reflen, "text length %u, reference %ld", b.text_len, reflen);
-	CHECK(b.books == 29, "books %u", b.books);
+	CHECK(b.books == 27, "books %u", b.books);
 
 	/* 1. the whole text, in pieces of an odd size, is the reference byte for byte */
 	for (uint32_t pos = 0; pos < b.text_len;) {
@@ -77,13 +77,23 @@ int main(int argc, char **argv)
 
 		CHECK(BIBLE_Book(&b, book, name, &nch) == 0 && name[0] && nch, "book %u", book);
 		for (unsigned ch = 1; ch <= nch; ch++, total_chapters++) {
-			uint32_t start, end, pos, at;
+			BibleChapter c = { 0, 0, 0, 0 };
+			uint32_t pos, start, end;
 
-			CHECK(BIBLE_Chapter(&b, book, ch, &start, &end) == 0, "%s %u", name, ch);
+			CHECK(BIBLE_Chapter(&b, book, ch, &c) == 0, "%s %u", name, ch);
+			start = c.start;
+			end = c.end;
 			CHECK(start < end && end <= b.text_len, "%s %u: %u..%u", name, ch, start, end);
 			CHECK(ref[start] == '1' && ref[start + 1] == ' ', "%s %u does not start at verse 1", name, ch);
 			CHECK(start == 0 || ref[start - 1] == '\n', "%s %u starts inside a verse", name, ch);
-			for (pos = at = start; pos < end;) {
+			CHECK(c.verses >= 1 && BIBLE_Verse(&b, &c, 1) == start && BIBLE_Verse(&b, &c, c.verses + 1u) == end, "%s %u: verse table", name, ch);
+			for (unsigned v = 1; v <= c.verses; v++, total_verses++) {     /* each verse starts with its own number */
+				uint32_t at = BIBLE_Verse(&b, &c, v), next = BIBLE_Verse(&b, &c, v + 1u);
+
+				CHECK(at < next && (unsigned)atoi((char *)ref + at) == v && ref[next - 1] == '\n', "%s %u:%u at %u", name, ch, v, at);
+				CHECK(BIBLE_VerseAt(&b, &c, at) == v && BIBLE_VerseAt(&b, &c, next - 1) == v, "%s %u:%u is not found by its place", name, ch, v);
+			}
+			for (pos = start; pos < end;) {
 				char     line[BIBLE_COLS + 1];
 				uint32_t next = BIBLE_Line(&b, pos, end, line), n = (uint32_t)strlen(line);
 
@@ -102,29 +112,28 @@ int main(int argc, char **argv)
 			}
 			CHECK(pos == end, "%s %u: lines ended at %u, not %u", name, ch, pos, end);
 		}
-		CHECK(BIBLE_Chapter(&b, book, nch + 1, &(uint32_t){ 0 }, &(uint32_t){ 0 }) == -1, "%s has a chapter too many", name);
+		CHECK(BIBLE_Chapter(&b, book, nch + 1, &(BibleChapter){ 0, 0, 0, 0 }) == -1, "%s has a chapter too many", name);
 	}
-	CHECK(total_chapters == b.chapters && total_chapters == 441, "chapters %u", total_chapters);
+	CHECK(total_chapters == b.chapters && total_chapters == 260, "chapters %u", total_chapters);
+	CHECK(total_verses == 7957, "verses %u", total_verses);
 	CHECK(BIBLE_Book(&b, b.books, (char[16]){ 0 }, &(unsigned){ 0 }) == -1, "a book too many");
 
 	/* 4. known verses */
 	{
-		uint32_t start, end;
-		char     line[BIBLE_COLS + 1];
+		BibleChapter c;
+		char         line[BIBLE_COLS + 1];
 
-		BIBLE_Chapter(&b, 0, 23, &start, &end);              /* Psalms 23 */
-		BIBLE_Line(&b, start, end, line);
-		CHECK(!strcmp(line, "1 THE LORD IS MY"), "Psalm 23:1 line is '%s'", line);
-		BIBLE_Chapter(&b, 5, 3, &start, &end);               /* John 3 */
-		CHECK(strstr((char *)ref + start, "16 FOR GOD SO LOVED THE WORLD") && strstr((char *)ref + start, "16 FOR GOD") < (char *)ref + end,
-		      "John 3:16 is not in John 3");
+		CHECK(BIBLE_Chapter(&b, 3, 3, &c) == 0 && c.verses == 36, "John 3 has %u verses", c.verses);   /* John is book 3 */
+		BIBLE_Line(&b, BIBLE_Verse(&b, &c, 16), c.end, line);
+		CHECK(!strcmp(line, "16 FOR GOD SO LOVED"), "John 3:16 line is '%s'", line);
+		CHECK(BIBLE_Chapter(&b, 26, 22, &c) == 0 && c.verses == 21 && c.end == b.text_len, "Revelation 22 is not the end");
 	}
 
 	/* 5. damaged data is refused, not followed */
 	for (int i = 0; i < 2000; i++)
 		CHECK(INF_Unpack(junk_byte, 0, junk, sizeof junk, (InfWork *)work) <= (int32_t)sizeof junk, "junk overran");
 
-	printf("%u chapters, %u screen lines (longest %u), %u reads of %u bytes\n", total_chapters, lines, longest, s_reads, s_bytes);
+	printf("%u chapters, %u verses, %u screen lines (longest %u), %u reads of %u bytes\n", total_chapters, total_verses, lines, longest, s_reads, s_bytes);
 	free(ref);
 	fclose(rf);
 	fclose(s_file);

@@ -1,25 +1,40 @@
 # KJV Bible for Open UV-5R Mini
 
-A King James Bible reader app for the
+A King James Bible reader (New Testament) for the
 [Open UV-5R Mini](https://megathelegend.github.io/Open-UV5R-Mini/) firmware,
 by Oliver Kuy.
 
-Status: the text packer and the reader's core (lookup, unpacking, screen lines)
-work in PC tests. There is no radio app yet, and nothing has run on a radio.
-The text is the New Testament, Psalms and Proverbs, to be kept on the radio's
-external flash. How it is stored there safely is open: see `CLAUDE.md` and
-[issue 250](https://github.com/MegaTheLEGEND/Open-UV5R-Mini/issues/250).
+Status: it runs in the firmware's emulator. It has not been installed on a
+radio yet.
 
-## What is here
+![Screens from the emulator](docs/emulator-screens.png)
 
-- `tools/pack.py`, `src/`, `tests/`: the packer, the reader's core and its PC
-  test. Run `tests/run.sh PATH_TO_Bible-kjv`.
-- `CLAUDE.md`: the firmware's rules and limits for Claude Code, and the open
-  design question.
-- `docs/karpathy-guidelines.md`: general coding guidelines, from
-  [forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills) (MIT).
-- `.claude/skills/`: `tdd`, `diagnosing-bugs`, `prototype`, `grill-me` and
-  `grilling`, from [mattpocock/skills](https://github.com/mattpocock/skills)
-  (MIT, licence text in `.claude/skills/LICENSE-mattpocock-skills`).
+## The apps
 
-Open this folder in Claude Code and the guidelines and skills load by themselves.
+There are ten apps, and the radio needs all of them (system 1.0.18 or newer):
+
+- `kjv-bible/`: KJV BIBLE, the reader. A list of books, chapters and verses
+  that opens like a tree; MENU on a verse opens the text.
+- `kjv-nt-1/` to `kjv-nt-9/`: KJV NT 1 to 9, the text. They are apps only so
+  that the radio keeps their place in its external flash. Opened by
+  themselves they show a short note.
+
+Together they take 130 of the 255 sectors the radio has for apps.
+
+## Keys
+
+In the list: UP and DOWN move, MENU opens or closes a book or chapter, or
+opens the text at a verse, a number jumps to that verse or chapter, EXIT goes
+up a level. While reading: UP and DOWN turn the page, 2 and 8 go a verse back
+or on, 4 and 6 a chapter, EXIT returns to the list.
+
+## Working on it
+
+See `CLAUDE.md` for how it is built and tested, and for what is not tested.
+The text comes from https://github.com/aruljohn/Bible-kjv (King James
+Version, public domain) through `tools/pack.py` and `tools/mkpacks.py`.
+
+`docs/karpathy-guidelines.md` is from
+[forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills) (MIT).
+`.claude/skills/` is from [mattpocock/skills](https://github.com/mattpocock/skills)
+(MIT, licence text in `.claude/skills/LICENSE-mattpocock-skills`).

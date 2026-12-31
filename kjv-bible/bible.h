@@ -19,7 +19,7 @@ typedef struct {
 	uint8_t  *text;        /* the block that is unpacked now */
 	InfWork  *w;
 	uint32_t  text_len;    /* of the whole text */
-	uint32_t  books_off, chapters_off, blocks_off;
+	uint32_t  books_off, chapters_off, verses_off, blocks_off;
 	uint32_t  in_off, in_end;   /* the packed block being read */
 	uint16_t  chapters, blocks;
 	uint16_t  cur;         /* which block is in text; 0xFFFF: none */
@@ -35,8 +35,20 @@ int      BIBLE_Open(Bible *b, BibleRead rd, void *ctx, void *work);
 /* Book i (0 is the first): its name and how many chapters. -1: no such book. */
 int      BIBLE_Book(Bible *b, unsigned book, char name[16], unsigned *chapters);
 
-/* Where chapter (1 is the first) of a book starts and ends in the text. -1: no such chapter. */
-int      BIBLE_Chapter(Bible *b, unsigned book, unsigned chapter, uint32_t *start, uint32_t *end);
+typedef struct {
+	uint32_t start, end;   /* in the text */
+	uint16_t first;        /* index of its first verse */
+	uint16_t verses;       /* how many */
+} BibleChapter;
+
+/* Chapter (1 is the first) of a book. -1: no such chapter. */
+int      BIBLE_Chapter(Bible *b, unsigned book, unsigned chapter, BibleChapter *c);
+
+/* Where a verse (1 is the first) of the chapter starts in the text; verses + 1 gives the chapter's end. */
+uint32_t BIBLE_Verse(Bible *b, const BibleChapter *c, unsigned verse);
+
+/* Which verse of the chapter pos is in (1 is the first). */
+unsigned BIBLE_VerseAt(Bible *b, const BibleChapter *c, uint32_t pos);
 
 /* Copies up to n bytes of text from pos. Returns how many (fewer at the end of the text), or -1: bad data. */
 int32_t  BIBLE_Text(Bible *b, uint32_t pos, uint8_t *buf, uint32_t n);

@@ -15,7 +15,7 @@ static int read32(Bible *b, uint32_t off, uint32_t *v)
 
 int BIBLE_Open(Bible *b, BibleRead rd, void *ctx, void *work)
 {
-	uint8_t h[20];
+	uint8_t h[24];
 
 	b->rd = rd;
 	b->ctx = ctx;
@@ -24,15 +24,16 @@ int BIBLE_Open(Bible *b, BibleRead rd, void *ctx, void *work)
 	b->cur = 0xFFFFu;
 	if (rd(ctx, 0, h, sizeof h))
 		return -1;
-	if (h[0] != 'K' || h[1] != 'J' || h[2] != 'V' || h[3] != 'B' || h[4] != 1 || u16at(h + 10) != BIBLE_BLOCK)
+	if (h[0] != 'K' || h[1] != 'J' || h[2] != 'V' || h[3] != 'B' || h[4] != 2 || u16at(h + 10) != BIBLE_BLOCK)
 		return -1;
 	b->books = h[5];
 	b->chapters = (uint16_t)u16at(h + 6);
 	b->blocks = (uint16_t)u16at(h + 8);
 	b->text_len = u32at(h + 12);
-	b->books_off = 20;
+	b->books_off = 24;
 	b->chapters_off = b->books_off + 20u * b->books;
-	b->blocks_off = b->chapters_off + 4u * (b->chapters + 1u);
+	b->verses_off = b->chapters_off + 6u * (b->chapters + 1u);
+	b->blocks_off = b->verses_off + 2u * u16at(h + 20);
 	return 0;
 }
 
@@ -49,17 +50,47 @@ int BIBLE_Book(Bible *b, unsigned book, char name[16], unsigned *chapters)
 	return 0;
 }
 
-int BIBLE_Chapter(Bible *b, unsigned book, unsigned chapter, uint32_t *start, uint32_t *end)
+int BIBLE_Chapter(Bible *b, unsigned book, unsigned chapter, BibleChapter *c)
 {
-	uint8_t  e[20];
-	uint32_t at;
+	uint8_t e[20], t[12];
 
 	if (book >= b->books || b->rd(b->ctx, b->books_off + 20u * book, e, sizeof e))
 		return -1;
 	if (chapter < 1 || chapter > e[18])
 		return -1;
-	at = b->chapters_off + 4u * (u16at(e + 16) + chapter - 1u);
-	return read32(b, at, start) || read32(b, at + 4, end) ? -1 : 0;
+	if (b->rd(b->ctx, b->chapters_off + 6u * (u16at(e + 16) + chapter - 1u), t, sizeof t))
+		return -1;
+	c->start = u32at(t);
+	c->first = (uint16_t)u16at(t + 4);
+	c->end = u32at(t + 6);
+	c->verses = (uint16_t)(u16at(t + 10) - c->first);
+	return 0;
+}
+
+uint32_t BIBLE_Verse(Bible *b, const BibleChapter *c, unsigned verse)
+{
+	uint8_t t[2];
+
+	if (verse < 1)
+		verse = 1;
+	if (verse > c->verses || b->rd(b->ctx, b->verses_off + 2u * (c->first + verse - 1u), t, sizeof t))
+		return c->end;
+	return c->start + u16at(t);
+}
+
+unsigned BIBLE_VerseAt(Bible *b, const BibleChapter *c, uint32_t pos)
+{
+	unsigned lo = 1, hi = c->verses;         /* the last verse that starts at or before pos */
+
+	while (lo < hi) {
+		unsigned mid = (lo + hi + 1u) / 2u;
+
+		if (BIBLE_Verse(b, c, mid) <= pos)
+			lo = mid;
+		else
+			hi = mid - 1u;
+	}
+	return lo;
 }
 
 static int next_byte(void *ctx)

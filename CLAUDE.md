@@ -51,86 +51,94 @@ against the current upstream file first.
 
 ## Decided: what text, and where it lives
 
-Oliver decided on 2026-12-27:
+Oliver's decisions:
 
-- The text lives on the radio's external flash, not inside the app image.
-- The selection is the New Testament plus Psalms and Proverbs. The whole
-  Bible does not fit (see the measurements below).
+- 2026-12-27: the text lives on the radio's external flash, not inside the app.
+- 2027-01-01: do not wait for the maintainer's answer to
+  https://github.com/MegaTheLEGEND/Open-UV5R-Mini/issues/250 any longer, and
+  start with the New Testament only (Psalms and Proverbs dropped for now).
+  The route is "data packs": the text is cut into apps that only hold data,
+  because the firmware keeps the sectors of installed apps and nothing else.
+  If the maintainer adds a real data area later, move to it.
 
-Facts behind this, from the upstream source at commit `d0be929`
-(`src/driver/extflash.h`, `src/driver/extflash_map.h`, `src/module/shelf.c`,
-`docs/PATCH-UPDATE.md`):
+Facts behind this, from the upstream source (`src/driver/extflash.h`,
+`src/module/shelf.c`, `src/module/map.h`, `docs/PATCH-UPDATE.md`), read at
+commit `6b29d75` (2026-12-31):
 
 - The external flash is a 2 MB chip. Only `0x100000`-`0x200000` (the app
-  shelf, 255 sectors of 4 KB, 1,020 KB) is open for apps, shared by all of them.
-- An app may call `EXTFLASH_Read` and `EXTFLASH_Program`. Both are frozen
-  calls, and the docs warn that `EXTFLASH_Program` can damage what is stored.
-- The shelf counts every sector that no app's header claims as free. Raw data
-  written there is overwritten by the next app that is installed. Data found
-  before the shelf has its mark is "foreign", and the owner is offered to erase it.
+  shelf, 255 sectors of 4 KB) is open for apps, shared by all of them.
+- An app on the shelf is: a 256-byte page with its header (`XAP1`, size,
+  sectors at byte 14, name at byte 24), its image, then two data sectors.
+- An app's image is at most 48 KB (`MAP_BIG_LEN`, from system 1.0.18) and its
+  source at most 200,000 characters (`web/lib/appfiles.js`).
+- The shelf counts every sector no app claims as free, and since 2026-12-29
+  the radio may move apps to make room for a big one. So never remember where
+  a pack is between runs: `kjv.c` finds the packs again each time it opens.
+- `EXTFLASH_Read` has no fence and is a frozen call. The shelf's header layout
+  is not a promised interface: a firmware update can break the pack search.
+- The guide says "at most 10 apps of your own are in a radio at a time".
+  This project is exactly 10: the reader and 9 packs.
 
-Measured on a PC (not on a radio) with a public-domain KJV text, upper-cased:
+## How it is built
 
-| Selection | Raw | 4 KB-block deflate | Word-code estimate |
-| --- | --- | --- | --- |
-| Whole Bible | 4,045 KB | 1,573 KB | 1,265 KB |
-| NT + Psalms + Proverbs | 1,225 KB | 508 KB | 410 KB |
-| New Testament | 928 KB | 383 KB | 312 KB |
+- `tools/pack.py` makes the data file (`build/kjv.bin`, 417 KB) from a clone
+  of https://github.com/aruljohn/Bible-kjv (the source text is not kept in
+  this repo): 27 books, 260 chapters, 7,957 verses. Text is in capitals, one
+  verse per line with its number, in raw-deflate blocks of 4,096 bytes; there
+  is an index of chapters and of every verse. The format is at the top of that file.
+- `tools/mkpacks.py` cuts the data file into `kjv-nt-1/` ... `kjv-nt-9/`:
+  generated apps, each with 47,504 bytes of the file after a 20-byte head.
+  Do not edit them by hand. If the text or format changes, regenerate all nine
+  and raise `VERSION` in `mkpacks.py`; the reader refuses packs whose stamps differ.
+- `kjv-bible/` is the reader app: `kjv.c` (the four app functions, the pack
+  search, the tree, the reading view), `bible.c` and `inflate.c` (plain C, no
+  radio calls, tested on a PC). Image 6.3 KB. Working memory `BIBLE_WORK`
+  (5,632 bytes) comes from the scratch buffer.
+- Navigation as Oliver asked: a tree of books, chapters and verses (`+`/`-`),
+  the open book and chapter pinned at the top; MENU opens or closes, or opens
+  the text at a verse; digits jump to a verse of the open chapter, else to a
+  chapter of the open book; EXIT goes up a level. Reading: UP/DOWN page,
+  2/8 verse, 4/6 chapter, EXIT back to the tree. The place last read is kept
+  (storage feature) and the tree opens on it.
+- All ten apps take 130 of the shelf's 255 sectors.
 
-## Open design question: how the text is kept safe and loaded
+## What has been tested, and what has not
 
-There is no supported way today for an app to keep a large data file. This is
-for Oliver to decide. Do not pick silently. Candidates, none built yet:
-
-- ask the firmware's maintainer for a reserved data area or data-file feature.
-  Asked on 2026-12-27: https://github.com/MegaTheLEGEND/Open-UV5R-Mini/issues/250
-  (check it for an answer before working on storage);
-- split the text into data packs that are installed as shelf apps, so their
-  sectors are claimed, and have the reader app read them with `EXTFLASH_Read`;
-- write raw data into unclaimed shelf sectors (can be overwritten, see above).
-
-Use `/grill-me` to work through this decision.
-
-## What is built so far (PC-tested only)
-
-These parts are the same whichever storage route is chosen. None of it has
-run in the emulator or on a radio yet, and there is no app (`USER_APP`) file yet.
-
-- `tools/pack.py` makes the data file from a clone of
-  https://github.com/aruljohn/Bible-kjv (the source text is not kept in this
-  repo). The format is described at the top of that file. Result: 29 books,
-  441 chapters, 534 KB, 134 flash sectors.
-- Compression is raw deflate in independent 4,096-byte blocks, chosen for
-  being standard and simple. A denser word-based code (about 410 KB by
-  estimate) was not built.
-- `src/inflate.c` unpacks one block. `src/bible.c` finds books and chapters,
-  reads text, and cuts it into screen lines of 21 characters at word ends.
-  Both are plain C with no radio calls. The caller passes a function that
-  reads bytes of the data file (on the radio that will be `EXTFLASH_Read`).
-- Working memory: `BIBLE_WORK` = 5,632 bytes, meant to come from the 16 KB
-  scratch buffer, plus a `Bible` struct of about 110 bytes in the app's variables.
-- `tests/run.sh PATH_TO_Bible-kjv` packs the text and runs `tests/test_pc.c`
-  under gcc with the address and undefined-behaviour sanitizers.
-- Not measured: how long unpacking one block takes on the radio. The
-  firmware wants no function to run longer than about 20 ms, so this must
-  be timed on hardware; a block may need to be unpacked over several ticks.
+- PC: `tests/run.sh` (every chapter, verse and screen line against the source text).
+- Emulator, with the firmware built from upstream `6b29d75`: the ten apps
+  built with the firmware's own compiler, put on an emulated shelf, and the
+  reader driven through the tree, reading, verse and chapter keys, leaving and
+  reopening (the kept place comes back), a missing pack, and a pack opened by
+  itself. Screens: `docs/emulator-screens.png`.
+- Not on a radio. Nothing here has been installed on real hardware.
+- Not measured: how long unpacking one 4 KB block takes on the radio. The
+  firmware wants no function to run longer than about 20 ms; if it is too
+  slow, unpack over several ticks or use smaller blocks.
+- Not tested: installing through the Apps page or the browser IDE.
 
 ## Building and testing
 
-- No local toolchain is required. Paste the source into the browser IDE,
-  click Build, and run it in the emulator there.
-- With a clone of the upstream firmware: `node tests/userapp_host.mjs --emu`
-  builds the examples and runs one in the emulator.
-- Logic that does not touch the radio (verse lookup, decompression, line
-  wrapping, paging) should be plain C that also compiles on a PC with `gcc`,
-  so it can be tested there first. Keep it apart from the four app functions.
+- PC tests: `sh tests/run.sh PATH_TO_Bible-kjv` (gcc with sanitizers), then
+  `python3 tools/mkpacks.py build/kjv.bin` if the packs must be regenerated.
+- The real build needs a clone of the firmware with `build/site/toolchain/`
+  holding `llvm.wasm.gz` and `clang-include.json` (from the release
+  `build-dependencies` of MegaTheLEGEND/UV-5R-Mini-Apps) and
+  `libclang_rt.builtins.a` (from pi32v2-llvm, `sh tools/fetch_toolchain.sh`).
+  In that clone: `node <this repo>/tools/build.mjs <this repo>` builds the ten
+  apps and writes `build/ext.bin`, an external flash with them on the shelf.
+- Emulator: in the firmware clone, `make TOOLCHAIN=<pi32v2-llvm>/bin`, unpack
+  `pi32v2-isa` (same release), then
+  `PI32V2_ISA=... PI32V2_TOOLS=... node <this repo>/tools/emu.mjs <this repo>/build "name:KEY KEY" ...`
+  and `python3 tools/shots.py build/shots out.png` to see the screens.
+- Logic that does not touch the radio stays in `bible.c`/`inflate.c`, plain C.
 - Nothing counts as working on a radio until Oliver has installed and
   tried it. Say plainly which of the three it was: PC test, emulator, radio.
 
 ## Sharing
 
 The firmware's Apps page installs apps from public GitHub repositories only.
-This repo is private. Ask Oliver before making it public.
+Each app folder here has the `manifest.json` that page reads. This repo is
+private. Ask Oliver before making it public.
 
 ## Skills in this repo
 

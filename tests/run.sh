@@ -5,5 +5,5 @@ set -e
 cd "$(dirname "$0")/.."
 mkdir -p build
 python3 tools/pack.py "$1" build/kjv.bin --ref build/kjv.txt
-gcc -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined -o build/test_pc tests/test_pc.c src/bible.c src/inflate.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined -o build/test_pc tests/test_pc.c kjv-bible/bible.c kjv-bible/inflate.c
 build/test_pc build/kjv.bin build/kjv.txt

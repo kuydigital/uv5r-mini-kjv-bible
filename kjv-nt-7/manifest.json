@@ -1,0 +1,10 @@
+{
+  "name": "KJV NT 7",
+  "title": "KJV NT data 7 of 9",
+  "version": "1.0",
+  "author": "@kuydigital",
+  "category": "Tools",
+  "description": "Part 7 of 9 of the New Testament's text for the KJV BIBLE app. It does nothing by itself: install all 9 parts and KJV BIBLE.",
+  "source": "kjv_nt_7.c",
+  "system": "1.0.18"
+}
