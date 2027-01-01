@@ -121,8 +121,9 @@ comment of 2027-01-01 asks whether a set of book apps is a fair use).
   KJV BIBLE holding Proverbs, from the Apps page on his radio (latest Open
   UV-5R Mini) and reported "installed without issues and works perfectly". He
   did not say how fast pages turn, and no timing was measured. None of the 47
-  apps of version 0.3 has been on a radio yet, and the Apps page has not been
-  seen listing them.
+  apps of version 0.3 has been on a radio yet.
+- Apps page (2027-01-01, in Chrome on Oliver's Mac, no radio connected): it
+  lists all 47 under "kuydigital's", version 0.3.
 - The New Testament version (branch `new-testament`) has only run in the
   emulator, never on a radio. The browser IDE is not tested.
 
