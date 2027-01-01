@@ -1,33 +1,28 @@
-// KJV BIBLE: the New Testament (King James Version) on the radio.
-// The text is not in this app. It is in the data packs KJV NT 1..n (tools/mkpacks.py), which are installed like apps so
-// that the radio keeps their place in the external flash. This app finds them there and reads from them.
+// KJV BIBLE: the book of Proverbs (King James Version) on the radio.
+// The text is inside the app, in text.c, which tools/pack.py and tools/embed.py make. The branch new-testament has the
+// version that reads a longer text out of data packs in the external flash.
 #include "app/userapp.h"
 #include "app/scratch.h"
-#include "driver/extflash.h"
 #include "bible.h"
 
-#define APP_VERSION "0.1"   // raise it when you change the app
+#define APP_VERSION "0.2"   // raise it when you change the app
 
-#define SHELF_LO    0x100000u       // the apps' area of the external flash (upstream src/driver/extflash.h)
-#define SHELF_LAST  255u            // its last sector; each is 4 KB, the first holds the area's mark
-#define PACKS_MAX   12u
 #define ROWS        10
 #define NUM_GAP_MS  1500u           // a typed number starts again after this long
 #define SAVE_KEY    0x314A4B4Bu     // "KKJ1": what leave() keeps
 
-enum { LOADING, MISSING, TREE, READING };
+enum { LOADING, MISSING, TREE, READING };   // 0 is LOADING: the variables are zero when the app opens
+
+extern const unsigned char kText[];
+extern const unsigned      kTextLen;
 enum { BOOK, CHAPTER, VERSE };
 
 static Bible        s_b;
 static BibleChapter s_c;            // the open chapter (tree), the chapter being read (reading)
-static uint32_t     s_pack[PACKS_MAX];   // where each pack's bytes are in the flash; 0: not found
-static uint32_t     s_chunk, s_stamp;    // bytes of the data file in each pack; which data file
 static uint32_t     s_pos;          // reading: the first character on the screen
 static uint32_t     s_num_ms;
-static uint16_t     s_scan;         // loading: the next sector to look at
 static uint16_t     s_cur, s_top;   // tree: the chosen row and the first row shown, counted over all rows
 static uint16_t     s_num;          // the number typed so far
-static uint8_t      s_count, s_found;
 static uint8_t      s_mode;
 static uint8_t      s_book, s_ch;   // tree: the open book + 1 and open chapter, 0 for none; reading: the same, both set
 static uint8_t      s_nch;          // chapters of the open book
@@ -35,80 +30,18 @@ static bool         s_redraw, s_title;
 static uint8_t      s_last_book, s_last_ch;   // the place last read (book + 1, 0: none), which leave() keeps
 static uint32_t     s_last_pos, s_kept_pos;   // and what the radio has kept already, not to write it again
 
-/* ---------------------------------------------------------------------------------------------- the packs */
+/* ---------------------------------------------------------------------------------------------- the text */
 
 static int rd(void *ctx, uint32_t off, void *buf, uint32_t len)
 {
 	uint8_t *p = (uint8_t *)buf;
 
 	(void)ctx;
-	while (len) {
-		uint32_t i = off / s_chunk, at = off % s_chunk, n = s_chunk - at;
-
-		if (i >= s_count || !s_pack[i])
-			return -1;
-		if (n > len)
-			n = len;
-		EXTFLASH_Read(s_pack[i] + at, p, n);
-		p += n;
-		off += n;
-		len -= n;
-	}
+	if (off > kTextLen || len > kTextLen - off)
+		return -1;
+	while (len--)
+		*p++ = kText[off++];
 	return 0;
-}
-
-static uint32_t le32(const uint8_t *p) { return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
-
-/* A pack's bytes start with "KJVPACK1", its number, how many there are, the data file's stamp and the bytes in each pack.
- * They are near the start of its image, at a multiple of 16. */
-static void look_in(uint32_t image, uint32_t size)
-{
-	static const char magic[8] = { 'K', 'J', 'V', 'P', 'A', 'C', 'K', '1' };
-	uint8_t t[64];
-
-	if (size > 4096u)
-		size = 4096u;
-	for (uint32_t at = 0; at + 32u <= size; at += 48u) {     /* 64 read, 48 on: a head of 20 bytes is whole in one of them */
-		EXTFLASH_Read(image + at, t, sizeof t);
-		for (unsigned o = 0; o < 48u; o += 16u) {
-			const uint8_t *h = t + o;
-			unsigned       i = 0;
-
-			while (i < 8u && h[i] == (uint8_t)magic[i])
-				i++;
-			if (i < 8u)
-				continue;
-			if (!s_count) {                                  /* the first one found says which data file */
-				s_count = h[9];
-				s_stamp = le32(h + 12);
-				s_chunk = le32(h + 16);
-			}
-			if (h[8] < PACKS_MAX && h[9] == s_count && le32(h + 12) == s_stamp && le32(h + 16) == s_chunk && !s_pack[h[8]]) {
-				s_pack[h[8]] = image + at + o + 20u;
-				s_found++;
-			}
-			return;
-		}
-	}
-}
-
-/* A few sectors of the apps' area each tick: an app there starts with "XAP1", its size, and at byte 14 its sectors.
- * True when all of them were looked at. */
-static bool scan_some(void)
-{
-	uint8_t h[40];
-
-	for (unsigned n = 0; n < 16u && s_scan <= SHELF_LAST; n++, s_scan++) {
-		uint32_t at = SHELF_LO + (uint32_t)s_scan * 4096u;
-
-		EXTFLASH_Read(at, h, sizeof h);
-		if (h[0] != 'X' || h[1] != 'A' || h[2] != 'P' || h[3] != '1' || !h[14] || s_scan + h[14] > SHELF_LAST + 1u)
-			continue;
-		if (h[24] == 'K' && h[25] == 'J' && h[26] == 'V' && h[27] == ' ' && h[28] == 'N' && h[29] == 'T')
-			look_in(at + 256u, le32(h + 4));
-		s_scan = (uint16_t)(s_scan + h[14] - 1u);
-	}
-	return s_scan > SHELF_LAST;
 }
 
 /* ---------------------------------------------------------------------------------------------- the tree
@@ -350,14 +283,12 @@ static void draw_reading(bool full)
 
 	if (full || s_title) {
 		o = Put(right, "V");
-		o = PutInt(o, (int)BIBLE_VerseAt(&s_b, &s_c, s_pos));
-		o = Put(o, "/");
-		PutInt(o, s_c.verses);
+		PutInt(o, (int)BIBLE_VerseAt(&s_b, &s_c, s_pos));
 		name[0] = 0;
 		BIBLE_Book(&s_b, s_book - 1u, name, &n);
 		for (n = 0; right[n]; n++)
 			;
-		room = 20u - n - (s_ch > 99 ? 4u : s_ch > 9 ? 3u : 2u);   /* the title bar takes 21 characters: cut a long name */
+		room = 14u - n - (s_ch > 99 ? 4u : s_ch > 9 ? 3u : 2u);   /* the bar shows 14 characters in all: cut a long name */
 		for (n = 0; name[n] && n < room; n++)
 			title[n] = name[n];
 		o = title + n;
@@ -402,9 +333,13 @@ static void start(void)
 	uint8_t *work = SCRATCH_Get(&len);
 
 	s_mode = MISSING;
-	if (!s_count || s_found != s_count || !work || len < BIBLE_WORK || BIBLE_Open(&s_b, rd, 0, work))
+	if (!work || len < BIBLE_WORK || BIBLE_Open(&s_b, rd, 0, work))
 		return;
 	s_mode = TREE;
+	if (s_b.books == 1) {                                     /* one book: it is open from the start */
+		open_book(0);
+		s_cur = 1;
+	}
 	if (st && st->load(SAVE_KEY, &k, sizeof k) == sizeof k && read_chapter(k.book, k.ch)) {
 		if (k.pos > s_c.start && k.pos < s_c.end)             /* the list opens on the verse last read */
 			s_pos = k.pos;
@@ -418,7 +353,6 @@ static void start(void)
 static void enter(void)
 {
 	s_mode = LOADING;
-	s_scan = 1;
 	s_redraw = s_title = true;
 }
 
@@ -480,6 +414,8 @@ static AppsResult_t key_tree(KEY_Code_t k)
 			num = s_ch;
 			s_ch = 0;
 			s_cur = (uint16_t)row_of_chapter(num);
+		} else if (s_b.books == 1) {                          /* the only book: there is nothing above it */
+			return APPS_EXIT;
 		} else {                                              /* the book closes */
 			s_cur = (uint16_t)(s_book - 1u);
 			s_book = s_ch = 0;
@@ -561,17 +497,11 @@ static AppsResult_t key(KEY_Code_t k)
 
 static AppsResult_t tick(bool full)
 {
-	char b[BIBLE_COLS + 1], *o;
-
 	if (full) {
 		Clear("KJV BIBLE", "");
 		s_title = true;
 	}
 	if (s_mode == LOADING) {
-		if (full)
-			Print(4, "  FINDING THE TEXT", COLOR_DIM);
-		if (!scan_some())
-			return APPS_STAY;
 		start();
 		s_redraw = true;
 	}
@@ -579,17 +509,9 @@ static AppsResult_t tick(bool full)
 		return APPS_STAY;
 	s_redraw = false;
 	if (s_mode == MISSING) {
-		Print(2, "THE TEXT IS NOT IN", COLOR_WARN);
-		Print(3, "THIS RADIO, OR NOT", COLOR_WARN);
-		Print(4, "ALL OF IT.", COLOR_WARN);
-		o = Put(b, "FOUND ");
-		o = PutInt(o, s_found);
-		o = Put(o, " OF ");
-		o = PutInt(o, s_count);
-		Put(o, " PARTS");
-		Print(6, s_count ? b : "FOUND NO PARTS", COLOR_TEXT);
-		Print(8, "INSTALL THE APPS", COLOR_DIM);
-		Print(9, "KJV NT 1, 2, 3 ...", COLOR_DIM);
+		Print(3, "THE TEXT CAN'T BE", COLOR_WARN);
+		Print(4, "READ. INSTALL THE", COLOR_WARN);
+		Print(5, "APP AGAIN.", COLOR_WARN);
 	} else if (s_mode == TREE) {
 		draw_tree(full);
 	} else if (s_mode == READING) {

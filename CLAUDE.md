@@ -54,85 +54,75 @@ against the current upstream file first.
 Oliver's decisions:
 
 - 2026-12-27: the text lives on the radio's external flash, not inside the app.
-- 2027-01-01: do not wait for the maintainer's answer to
-  https://github.com/MegaTheLEGEND/Open-UV5R-Mini/issues/250 any longer, and
-  start with the New Testament only (Psalms and Proverbs dropped for now).
-  The route is "data packs": the text is cut into apps that only hold data,
-  because the firmware keeps the sectors of installed apps and nothing else.
-  If the maintainer adds a real data area later, move to it.
+- 2027-01-01 (morning): stop waiting for the maintainer's answer to
+  https://github.com/MegaTheLEGEND/Open-UV5R-Mini/issues/250 and build the New
+  Testament with "data packs" (nine apps that only hold text, plus the reader).
+  That works in the emulator and is kept on the branch `new-testament`.
+- 2027-01-01 (midday): for now only the book of Proverbs, so that installing
+  is short and fast; his radio has other apps and may not have room for the
+  New Testament. This is what `main` is.
 
-Facts behind this, from the upstream source (`src/driver/extflash.h`,
-`src/module/shelf.c`, `src/module/map.h`, `docs/PATCH-UPDATE.md`), read at
-commit `6b29d75` (2026-12-31):
-
-- The external flash is a 2 MB chip. Only `0x100000`-`0x200000` (the app
-  shelf, 255 sectors of 4 KB) is open for apps, shared by all of them.
-- An app on the shelf is: a 256-byte page with its header (`XAP1`, size,
-  sectors at byte 14, name at byte 24), its image, then two data sectors.
-- An app's image is at most 48 KB (`MAP_BIG_LEN`, from system 1.0.18) and its
-  source at most 200,000 characters (`web/lib/appfiles.js`).
-- The shelf counts every sector no app claims as free, and since 2026-12-29
-  the radio may move apps to make room for a big one. So never remember where
-  a pack is between runs: `kjv.c` finds the packs again each time it opens.
-- `EXTFLASH_Read` has no fence and is a frozen call. The shelf's header layout
-  is not a promised interface: a firmware update can break the pack search.
-- The guide says "at most 10 apps of your own are in a radio at a time".
-  This project is exactly 10: the reader and 9 packs.
+Proverbs is small enough (37 KB packed) to be inside the reader app itself,
+so `main` is one app with no packs and no reading of the shelf. If the text
+grows past what one 48 KB app holds, go back to the packs on `new-testament`,
+or to a real data area if the maintainer adds one.
 
 ## How it is built
 
-- `tools/pack.py` makes the data file (`build/kjv.bin`, 417 KB) from a clone
-  of https://github.com/aruljohn/Bible-kjv (the source text is not kept in
-  this repo): 27 books, 260 chapters, 7,957 verses. Text is in capitals, one
-  verse per line with its number, in raw-deflate blocks of 4,096 bytes; there
-  is an index of chapters and of every verse. The format is at the top of that file.
-- `tools/mkpacks.py` cuts the data file into `kjv-nt-1/` ... `kjv-nt-9/`:
-  generated apps, each with 47,504 bytes of the file after a 20-byte head.
-  Do not edit them by hand. If the text or format changes, regenerate all nine
-  and raise `VERSION` in `mkpacks.py`; the reader refuses packs whose stamps differ.
-- `kjv-bible/` is the reader app: `kjv.c` (the four app functions, the pack
-  search, the tree, the reading view), `bible.c` and `inflate.c` (plain C, no
-  radio calls, tested on a PC). Image 6.3 KB. Working memory `BIBLE_WORK`
-  (5,632 bytes) comes from the scratch buffer.
+- `tools/pack.py` makes the data file (`build/kjv.bin`) from a clone of
+  https://github.com/aruljohn/Bible-kjv (the source text is not kept in this
+  repo). `--books` names the books; the default is Proverbs: 31 chapters,
+  915 verses, 37,832 bytes. Text is in capitals, one verse per line with its
+  number, in raw-deflate blocks of 4,096 bytes, with an index of chapters and
+  of every verse. The format is at the top of that file.
+- `tools/embed.py` writes the data file as `kjv-bible/text.c`. Do not edit
+  that file by hand. `tests/run.sh` runs both tools, so it is always current.
+- `kjv-bible/` is the app: `kjv.c` (the four app functions, the tree, the
+  reading view), `bible.c` and `inflate.c` (plain C, no radio calls, tested on
+  a PC), `text.c` (the text). Image 43.3 KB of the 48 KB an app may have, so
+  it runs from the big run slot (system 1.0.18 or newer); 13 shelf sectors.
+  All its sources together are about 160,000 characters of the 200,000 allowed.
+  Working memory `BIBLE_WORK` (5,632 bytes) comes from the scratch buffer.
 - Navigation as Oliver asked: a tree of books, chapters and verses (`+`/`-`),
   the open book and chapter pinned at the top; MENU opens or closes, or opens
   the text at a verse; digits jump to a verse of the open chapter, else to a
-  chapter of the open book; EXIT goes up a level. Reading: UP/DOWN page,
-  2/8 verse, 4/6 chapter, EXIT back to the tree. The place last read is kept
-  (storage feature) and the tree opens on it.
-- All ten apps take 130 of the shelf's 255 sectors.
+  chapter; EXIT goes up a level. With one book it is open from the start and
+  EXIT on a chapter leaves the app. Reading: UP/DOWN page, 2/8 verse,
+  4/6 chapter, EXIT back to the tree. The place last read is kept (storage
+  feature) and the tree opens on it.
+- The title bar shows 14 characters in all (title plus the text at its right).
 
 ## What has been tested, and what has not
 
 - PC: `tests/run.sh` (every chapter, verse and screen line against the source text).
-- Emulator, with the firmware built from upstream `6b29d75`: the ten apps
-  built with the firmware's own compiler, put on an emulated shelf, and the
-  reader driven through the tree, reading, verse and chapter keys, leaving and
-  reopening (the kept place comes back), a missing pack, and a pack opened by
-  itself. Screens: `docs/emulator-screens.png`.
+- Emulator, with the firmware built from upstream `461e69d` (2026-12-31): the
+  app built with the firmware's own compiler, opened, and driven through the
+  tree, reading, verse and chapter keys, the last verse, leaving and reopening
+  (the kept place comes back). Screens: `docs/emulator-screens.png`.
 - Not on a radio. Nothing here has been installed on real hardware.
 - Not measured: how long unpacking one 4 KB block takes on the radio. The
   firmware wants no function to run longer than about 20 ms; if it is too
   slow, unpack over several ticks or use smaller blocks.
-- Apps page (2027-01-01, in Chrome): the link above finds the repo and lists
-  all ten apps with their descriptions. Adding it and installing on a radio
-  are not tested; neither is the browser IDE.
+- Apps page (2027-01-01, in Chrome): the link in "Sharing" found the repo and
+  listed its apps (then the ten of the New Testament version). Installing on
+  a radio is not tested; neither is the browser IDE.
 
 ## Building and testing
 
-- PC tests: `sh tests/run.sh PATH_TO_Bible-kjv` (gcc with sanitizers), then
-  `python3 tools/mkpacks.py build/kjv.bin` if the packs must be regenerated.
+- PC tests: `sh tests/run.sh PATH_TO_Bible-kjv` (gcc with sanitizers). It also
+  repacks the text and rewrites `kjv-bible/text.c`.
 - The real build needs a clone of the firmware with `build/site/toolchain/`
   holding `llvm.wasm.gz` and `clang-include.json` (from the release
   `build-dependencies` of MegaTheLEGEND/UV-5R-Mini-Apps) and
   `libclang_rt.builtins.a` (from pi32v2-llvm, `sh tools/fetch_toolchain.sh`).
-  In that clone: `node <this repo>/tools/build.mjs <this repo>` builds the ten
-  apps and writes `build/ext.bin`, an external flash with them on the shelf.
+  In that clone: `node <this repo>/tools/build.mjs <this repo>` builds every
+  app folder here and writes `build/ext.bin`, an external flash with them on the shelf.
 - Emulator: in the firmware clone, `make TOOLCHAIN=<pi32v2-llvm>/bin`, unpack
   `pi32v2-isa` (same release), then
   `PI32V2_ISA=... PI32V2_TOOLS=... node <this repo>/tools/emu.mjs <this repo>/build "name:KEY KEY" ...`
   and `python3 tools/shots.py build/shots out.png` to see the screens.
 - Logic that does not touch the radio stays in `bible.c`/`inflate.c`, plain C.
+- Raise `APP_VERSION` in `kjv.c` and `version` in `manifest.json` together.
 - Nothing counts as working on a radio until Oliver has installed and
   tried it. Say plainly which of the three it was: PC test, emulator, radio.
 

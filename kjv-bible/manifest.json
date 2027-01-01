@@ -1,16 +1,17 @@
 {
   "name": "KJV BIBLE",
-  "title": "KJV Bible (New Testament)",
-  "version": "0.1",
+  "title": "KJV Bible (Proverbs)",
+  "version": "0.2",
   "author": "@kuydigital",
   "category": "Books",
-  "description": "The New Testament of the King James Version. A list of books, chapters and verses opens like a tree; a verse opens the text. UP/DOWN turn the page, 2 and 8 go a verse back or on, 4 and 6 a chapter. The text is in the apps KJV NT 1 to 9: install all of them too.",
+  "description": "The book of Proverbs in the King James Version. Its chapters and verses open like a tree; a verse opens the text. UP/DOWN turn the page, 2 and 8 go a verse back or on, 4 and 6 a chapter. The text is inside the app.",
   "sources": [
     "kjv.c",
     "bible.c",
     "bible.h",
     "inflate.c",
-    "inflate.h"
+    "inflate.h",
+    "text.c"
   ],
   "system": "1.0.18"
 }

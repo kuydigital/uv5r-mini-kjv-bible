@@ -47,7 +47,7 @@ int main(int argc, char **argv)
 	CHECK(sizeof(InfWork) == 1536, "InfWork is %u bytes", (unsigned)sizeof(InfWork));
 	CHECK(BIBLE_Open(&b, rd, 0, work) == 0, "open");
 	CHECK(b.text_len == (uint32_t)reflen, "text length %u, reference %ld", b.text_len, reflen);
-	CHECK(b.books == 27, "books %u", b.books);
+	CHECK(b.books == 1, "books %u", b.books);
 
 	/* 1. the whole text, in pieces of an odd size, is the reference byte for byte */
 	for (uint32_t pos = 0; pos < b.text_len;) {
@@ -114,8 +114,8 @@ int main(int argc, char **argv)
 		}
 		CHECK(BIBLE_Chapter(&b, book, nch + 1, &(BibleChapter){ 0, 0, 0, 0 }) == -1, "%s has a chapter too many", name);
 	}
-	CHECK(total_chapters == b.chapters && total_chapters == 260, "chapters %u", total_chapters);
-	CHECK(total_verses == 7957, "verses %u", total_verses);
+	CHECK(total_chapters == b.chapters && total_chapters == 31, "chapters %u", total_chapters);
+	CHECK(total_verses == 915, "verses %u", total_verses);
 	CHECK(BIBLE_Book(&b, b.books, (char[16]){ 0 }, &(unsigned){ 0 }) == -1, "a book too many");
 
 	/* 4. known verses */
@@ -123,10 +123,10 @@ int main(int argc, char **argv)
 		BibleChapter c;
 		char         line[BIBLE_COLS + 1];
 
-		CHECK(BIBLE_Chapter(&b, 3, 3, &c) == 0 && c.verses == 36, "John 3 has %u verses", c.verses);   /* John is book 3 */
-		BIBLE_Line(&b, BIBLE_Verse(&b, &c, 16), c.end, line);
-		CHECK(!strcmp(line, "16 FOR GOD SO LOVED"), "John 3:16 line is '%s'", line);
-		CHECK(BIBLE_Chapter(&b, 26, 22, &c) == 0 && c.verses == 21 && c.end == b.text_len, "Revelation 22 is not the end");
+		CHECK(BIBLE_Chapter(&b, 0, 3, &c) == 0 && c.verses == 35, "Proverbs 3 has %u verses", c.verses);
+		BIBLE_Line(&b, BIBLE_Verse(&b, &c, 5), c.end, line);
+		CHECK(!strcmp(line, "5 TRUST IN THE LORD"), "Proverbs 3:5 line is '%s'", line);
+		CHECK(BIBLE_Chapter(&b, 0, 31, &c) == 0 && c.verses == 31 && c.end == b.text_len, "Proverbs 31 is not the end");
 	}
 
 	/* 5. damaged data is refused, not followed */

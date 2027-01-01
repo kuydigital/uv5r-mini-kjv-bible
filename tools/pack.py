@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Pack the KJV selection into one data file for the radio.
 
-Usage: python3 tools/pack.py SRC OUT [--ref REF]
+Usage: python3 tools/pack.py SRC OUT [--ref REF] [--books Proverbs,Psalms | --books nt]
 
 SRC is a clone of https://github.com/aruljohn/Bible-kjv (public-domain KJV, one
 JSON file per book). OUT is the data file. REF, if given, gets the plain text
-stream, for tests.
+stream, for tests. --books names the books, in order (default: Proverbs); nt is
+the New Testament.
 
-The text is the New Testament. The text stream is every verse as "N TEXT\\n"
+The text stream is every verse as "N TEXT\\n"
 (N is the verse number), in capitals, chapter after chapter. It is cut into
 4096-byte blocks, each a raw deflate stream of its own, so the radio can open
 any block alone.
@@ -42,7 +43,6 @@ NEW_TESTAMENT = [
     "1 Timothy", "2 Timothy", "Titus", "Philemon", "Hebrews", "James", "1 Peter", "2 Peter",
     "1 John", "2 John", "3 John", "Jude", "Revelation",
 ]
-BOOKS = NEW_TESTAMENT
 
 
 def main():
@@ -52,9 +52,15 @@ def main():
         i = args.index("--ref")
         ref = args[i + 1]
         del args[i:i + 2]
+    books_arg = "Proverbs"
+    if "--books" in args:
+        i = args.index("--books")
+        books_arg = args[i + 1]
+        del args[i:i + 2]
     if len(args) != 2:
         sys.exit(__doc__)
     src, out = args
+    BOOKS = NEW_TESTAMENT if books_arg == "nt" else [b.strip() for b in books_arg.split(",")]
 
     text = bytearray()
     books = b""
