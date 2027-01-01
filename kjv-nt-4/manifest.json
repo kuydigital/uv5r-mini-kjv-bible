@@ -3,7 +3,7 @@
   "title": "KJV NT data 4 of 9",
   "version": "1.0",
   "author": "@kuydigital",
-  "category": "Tools",
+  "category": "Books",
   "description": "Part 4 of 9 of the New Testament's text for the KJV BIBLE app. It does nothing by itself: install all 9 parts and KJV BIBLE.",
   "source": "kjv_nt_4.c",
   "system": "1.0.18"

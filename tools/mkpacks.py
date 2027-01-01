@@ -88,7 +88,7 @@ def main():
             "title": "KJV NT data %d of %d" % (i + 1, parts),
             "version": VERSION,
             "author": "@kuydigital",
-            "category": "Tools",
+            "category": "Books",
             "description": "Part %d of %d of the New Testament's text for the KJV BIBLE app. It does nothing by itself: "
                            "install all %d parts and KJV BIBLE." % (i + 1, parts, parts),
             "source": "kjv_nt_%d.c" % (i + 1),
