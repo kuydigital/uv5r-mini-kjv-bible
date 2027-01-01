@@ -63,9 +63,7 @@ def main():
     tmp = os.path.join(ROOT, "build")
     os.makedirs(tmp, exist_ok=True)
     if not only_list:
-        for d in os.listdir(out) if os.path.isdir(out) else []:   # all but a manual's folder (tools/mksurvival.py)
-            if d != "survival":
-                shutil.rmtree(os.path.join(out, d))
+        shutil.rmtree(out, ignore_errors=True)
     made, left = [], []
     for book in json.load(open(os.path.join(src, "Books.json"))):
         slug = book.lower().replace(" ", "-")

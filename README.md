@@ -27,17 +27,6 @@ takes from 4 to 14 of the 255 sectors the radio has for apps; the bigger ones
 need system 1.0.18 or newer. The branch `new-testament` has an older version
 with the whole New Testament in one reader and nine apps that hold its text.
 
-## Also here: SURVIVAL
-
-One more app, not from the Bible: seven chapters of the US Army's survival
-manual FM 21-76 (a public-domain work of the US government): introduction,
-survival kits, shelters, water, firecraft, tropical survival and signaling.
-It opens on a cover, then lists chapters, sections and paragraphs. Text only:
-the manual's figures are not in the app. It has run in the emulator, not yet
-on a radio.
-
-![SURVIVAL in the emulator](docs/survival-screens.png)
-
 ## Installing
 
 Open [this link](https://megathelegend.github.io/Open-UV5R-Mini/remote.html?add=kuydigital/uv5r-mini-kjv-bible)
@@ -61,3 +50,8 @@ Version, public domain) through `tools/pack.py` and `tools/mkbooks.py`.
 [forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills) (MIT).
 `.claude/skills/` is from [mattpocock/skills](https://github.com/mattpocock/skills)
 (MIT, licence text in `.claude/skills/LICENSE-mattpocock-skills`).
+
+## See also
+
+[uv5r-mini-survival](https://github.com/kuydigital/uv5r-mini-survival): the
+same reader with chapters of the US Army's survival manual.

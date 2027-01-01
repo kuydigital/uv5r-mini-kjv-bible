@@ -521,9 +521,9 @@ const unsigned kTextLen = 2631;
 
 // The reader: the tree of chapters and verses, and the reading view. tools/mkbooks.py joins it with inflate.c,
 // bible.c and one book's packed text into one file per book (books/<book>/<book>.c); KJV TITUS becomes the app's name
-// and the list's title is filled in too. tools/mksurvival.py makes a manual the same way and puts its own lines
-// below, where EXTRA is between two @ signs: MANUAL, the words for a chapter and a verse, the titles of the
-// chapters and the cover.
+// and the list's title is filled in too. https://github.com/kuydigital/uv5r-mini-survival has a copy of this
+// reader and makes a manual with it: it puts its own lines below, where EXTRA is between two @ signs (MANUAL, the
+// words for a chapter and a verse, the titles of the chapters and a cover). Here nothing goes there.
 // The branch new-testament has the version that reads a longer text out of data packs in the external flash.
 #include "app/userapp.h"
 #include "app/scratch.h"

@@ -66,10 +66,10 @@ Oliver's decisions:
   that does not need splitting an app of its own, so people install the books
   they want. That is 47 of the 66 books, and what `main` is now.
 
-- 2027-01-01 (night): one more app, SURVIVAL: a survival manual in ONE app
-  (he does not want it split), with a picture of the cover when it opens.
-  Claude chose the US Army's FM 21-76 and which chapters go in; Oliver has not
-  yet said whether he agrees with the choice of chapters.
+- 2027-01-01 (night): a survival manual app, SURVIVAL, was made here first;
+  Oliver then wanted it in a public repository of its own. It is
+  https://github.com/kuydigital/uv5r-mini-survival and nothing of it is here
+  but the reader's hooks for it (below).
 
 A book's text is inside its app, so there are no packs and no reading of the
 shelf. The 19 books too big for one 48 KB app (Genesis, Exodus, Leviticus,
@@ -93,21 +93,12 @@ comment of 2027-01-01 asks whether a set of book apps is a fair use).
   every book that fits: the reader, the two C files and the packed text joined
   into ONE file. One file per app because the Apps page looks at no more than
   60 C files of a repository (upstream `web/lib/repos.js`, `MAX_FILES`); the
-  repo has 51 (47 books, the manual, 2 in `src/`, 1 test). Do not edit `books/` by hand,
+  repo has 50 (47 books, 2 in `src/`, 1 test). Do not edit `books/` by hand,
   and do not add C files carelessly. `tests/run.sh` runs it.
-- `tools/mksurvival.py` makes `books/survival/` the same way from the text of
-  FM 21-76 (US government work, "approved for public release; distribution is
-  unlimited"; the text files come from `sdcard/library/fm21-76` of
-  https://github.com/everyday3d/esp32-cyd-survival-wiki and are not kept here).
-  The manual is about 500,000 characters and an app holds about 90,000, so it
-  has seven chapters: introduction, survival kits, shelters, water, firecraft,
-  tropical, signaling (`CHAPTERS` in that file). To the reader a chapter of
-  the manual is a book, a section a chapter, a paragraph a verse. The lines it
-  adds to the reader (`MANUAL`: section titles in the list, the words SECTION
-  and PARAGRAPH, the cover) go where `reader.c.in` has its EXTRA mark; the
-  Bible apps are built without them. The cover is drawn by the app, not a
-  stored photo: the title as on the manual's title page and a compass rose.
-  The manual's figures are not in the app. Image 47.1 KB, 14 sectors.
+- The reader is shared with the survival manual's repository, which keeps a
+  copy of `src/`: a fix to the reader belongs in both. Its hooks for a manual
+  (`MANUAL`, the EXTRA mark, the COVER mode, the list's title) do nothing in
+  the Bible apps, which are built without them.
 - App names are "KJV " plus the book in capitals (Oliver's choice, 2027-01-01:
   the radio's Apps menu has no folders, and a name has at most 12 characters,
   so "BIBLE - JAMES" does not fit). Books over 8 letters are shortened: ECCLES,
@@ -132,14 +123,8 @@ comment of 2027-01-01 asks whether a set of book apps is a fair use).
 ## What has been tested, and what has not
 
 - PC: `tests/run.sh` checks every chapter, verse and screen line of all 47
-  books and of the manual against the text they were packed from (2027-01-01:
-  all passed). For the manual that is the text after `mksurvival.py` has cut
-  it into sections and paragraphs; nobody has read that cut against the
-  manual, and this copy of the text has small faults ("30centimeter").
-- Firmware's own compiler (upstream `461e69d`): all 48 apps build.
-- Emulator, SURVIVAL 0.5: cover, list, a chapter's sections with their titles,
-  reading, page, next section, back, leaving, opening again on the kept place.
-  Screens: `docs/survival-screens.png`. Never on a radio.
+  books against the source text (2027-01-01: all passed, version 0.5).
+- Firmware's own compiler (upstream `461e69d`): all 47 apps build.
 - Emulator (same firmware): version 0.3, three apps (Jude with one chapter,
   John the biggest, Song of Solomon) through the list, reading, page, next
   chapter and back, screens in `docs/emulator-screens.png`; version 0.4, KJV
@@ -149,8 +134,8 @@ comment of 2027-01-01 asks whether a set of book apps is a fair use).
   holding Proverbs) and reported "installed without issues and works
   perfectly", then JAMES of version 0.3 "with no problems". He did not say how
   fast pages turn, and no timing was measured. No app of version 0.4 (the
-  KJV names) or 0.5 (same reader, made with the manual's hooks) has been
-  reported from a radio yet.
+  KJV names) or 0.5 (the same for the user; the reader got the manual's hooks)
+  has been reported from a radio yet.
 - Apps page (2027-01-01, in Chrome on Oliver's Mac, no radio connected): it
   listed all 47 of version 0.3 under "kuydigital's". Version 0.4 not looked at.
 - The New Testament version (branch `new-testament`) has only run in the
@@ -158,9 +143,8 @@ comment of 2027-01-01 asks whether a set of book apps is a fair use).
 
 ## Building and testing
 
-- PC tests: `sh tests/run.sh PATH_TO_Bible-kjv [PATH_TO_FM-21-76-TEXT]` (gcc
-  with sanitizers). It also makes `books/` again from `src/`; without the
-  second path the SURVIVAL app is left as it is and not tested.
+- PC tests: `sh tests/run.sh PATH_TO_Bible-kjv` (gcc with sanitizers). It also
+  makes `books/` again from `src/`.
 - The real build needs a clone of the firmware with `build/site/toolchain/`
   holding `llvm.wasm.gz` and `clang-include.json` (from the release
   `build-dependencies` of MegaTheLEGEND/UV-5R-Mini-Apps) and
