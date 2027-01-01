@@ -1,25 +1,37 @@
 # KJV Bible for Open UV-5R Mini
 
-The book of Proverbs (King James Version) as an app for the
+Books of the King James Version as apps for the
 [Open UV-5R Mini](https://megathelegend.github.io/Open-UV5R-Mini/) firmware,
-by Oliver Kuy.
+by Oliver Kuy. Each book is an app of its own, so you install the ones you
+want.
 
-Status: version 0.2 is installed and working on a radio.
+Status: the Proverbs app of version 0.2 is installed and working on a radio.
+The 47 apps of version 0.3 pass their PC tests and build; three of them were
+run in the firmware's emulator. None of them has been on a radio yet.
 
 ![Screens from the emulator](docs/emulator-screens.png)
 
-## The app
+## The books
 
-`kjv-bible/` is KJV BIBLE: one app of 43 KB with the text inside it. It needs
-system 1.0.18 or newer and takes 13 of the 255 sectors the radio has for apps.
+`books/` has 47 apps, every book that fits in one app of 48 KB:
 
-The branch `new-testament` has a version with the whole New Testament, which
-needs nine more apps that hold its text.
+Joshua, Judges, Ruth, Ezra, Nehemiah, Esther, Proverbs, Ecclesiastes, Song of
+Solomon, Lamentations, Daniel, Hosea, Joel, Amos, Obadiah, Jonah, Micah,
+Nahum, Habakkuk, Zephaniah, Haggai, Zechariah, Malachi, Mark, John, Romans,
+1 and 2 Corinthians, Galatians, Ephesians, Philippians, Colossians, 1 and 2
+Thessalonians, 1 and 2 Timothy, Titus, Philemon, Hebrews, James, 1 and 2
+Peter, 1, 2 and 3 John, Jude, Revelation.
+
+The other 19 books are too long for one app and are not here yet. An app
+takes from 4 to 14 of the 255 sectors the radio has for apps; the bigger ones
+need system 1.0.18 or newer. The branch `new-testament` has an older version
+with the whole New Testament in one reader and nine apps that hold its text.
 
 ## Installing
 
 Open [this link](https://megathelegend.github.io/Open-UV5R-Mini/remote.html?add=kuydigital/uv5r-mini-kjv-bible)
-in Chrome, add the repository, connect the radio, and install KJV BIBLE.
+in Chrome, add the repository, connect the radio, and install the books you
+want. Each app is named after its book (PROVERBS, JOHN, 1 CORINTH, ...).
 
 ## Keys
 
@@ -32,7 +44,7 @@ on, 4 and 6 a chapter, EXIT returns to the list.
 
 See `CLAUDE.md` for how it is built and tested, and for what is not tested.
 The text comes from https://github.com/aruljohn/Bible-kjv (King James
-Version, public domain) through `tools/pack.py` and `tools/embed.py`.
+Version, public domain) through `tools/pack.py` and `tools/mkbooks.py`.
 
 `docs/karpathy-guidelines.md` is from
 [forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills) (MIT).

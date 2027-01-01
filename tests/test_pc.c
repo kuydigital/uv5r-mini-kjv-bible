@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../kjv-bible/bible.h"
+#include "../src/bible.h"
 
 static FILE    *s_file;
 static uint32_t s_reads, s_bytes;
@@ -29,6 +29,7 @@ int main(int argc, char **argv)
 	FILE    *rf;
 	uint8_t *ref, buf[300];
 	long     reflen;
+	char     first[16];
 	unsigned total_chapters = 0, total_verses = 0, lines = 0, longest = 0;
 
 	if (argc != 3)
@@ -114,15 +115,16 @@ int main(int argc, char **argv)
 		}
 		CHECK(BIBLE_Chapter(&b, book, nch + 1, &(BibleChapter){ 0, 0, 0, 0 }) == -1, "%s has a chapter too many", name);
 	}
-	CHECK(total_chapters == b.chapters && total_chapters == 31, "chapters %u", total_chapters);
-	CHECK(total_verses == 915, "verses %u", total_verses);
+	CHECK(total_chapters == b.chapters, "chapters %u", total_chapters);
 	CHECK(BIBLE_Book(&b, b.books, (char[16]){ 0 }, &(unsigned){ 0 }) == -1, "a book too many");
 
-	/* 4. known verses */
-	{
+	/* 4. known verses (of Proverbs) */
+	BIBLE_Book(&b, 0, first, &(unsigned){ 0 });
+	if (!strcmp(first, "PROVERBS")) {
 		BibleChapter c;
 		char         line[BIBLE_COLS + 1];
 
+		CHECK(total_chapters == 31 && total_verses == 915, "chapters %u, verses %u", total_chapters, total_verses);
 		CHECK(BIBLE_Chapter(&b, 0, 3, &c) == 0 && c.verses == 35, "Proverbs 3 has %u verses", c.verses);
 		BIBLE_Line(&b, BIBLE_Verse(&b, &c, 5), c.end, line);
 		CHECK(!strcmp(line, "5 TRUST IN THE LORD"), "Proverbs 3:5 line is '%s'", line);

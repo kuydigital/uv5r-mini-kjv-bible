@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Make one app per book of the KJV, for every book that fits in one app.
+
+Usage: python3 tools/mkbooks.py SRC [--list]
+
+SRC is a clone of https://github.com/aruljohn/Bible-kjv. For each book, tools/pack.py packs the text and this
+joins it with the reader (src/) into one C file, books/<book>/<book>.c, beside a manifest.json. It is one file
+because the Apps page looks at no more than 60 C files of a repository (upstream web/lib/repos.js, MAX_FILES).
+A book is left out when its file would pass 200,000 characters or its packed text TEXT_MAX bytes (the app's
+image may be 48 KB; tools/build.mjs shows the real sizes). --list only prints what fits and what does not.
+Do not edit the files under books/ by hand: change src/ and run this again (tests/run.sh does).
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..")
+TEXT_MAX = 42552        # 49,152 less the reader's code (about 5,500 bytes) and some room
+SOURCE_MAX = 200000
+SHORT = {"SONG OF SOLOMON": "SONG OF SOL", "1 CORINTHIANS": "1 CORINTH", "2 CORINTHIANS": "2 CORINTH",
+         "1 THESSALONIANS": "1 THESS", "2 THESSALONIANS": "2 THESS"}
+
+
+def read(name):
+    return open(os.path.join(ROOT, "src", name)).read()
+
+
+def main():
+    args = sys.argv[1:]
+    only_list = "--list" in args
+    args = [a for a in args if a != "--list"]
+    if len(args) != 1:
+        sys.exit(__doc__)
+    src = args[0]
+    reader = read("reader.c.in")
+    version = re.search(r'#define APP_VERSION "([^"]+)"', reader).group(1)
+    local = re.compile(r'^#include "(bible|inflate)\.h"\n', re.M)
+    code = "\n".join(local.sub("", read(n)) for n in ("inflate.h", "bible.h", "inflate.c", "bible.c"))
+    reader = local.sub("", reader)
+    out = os.path.join(ROOT, "books")
+    tmp = os.path.join(ROOT, "build")
+    os.makedirs(tmp, exist_ok=True)
+    if not only_list:
+        shutil.rmtree(out, ignore_errors=True)
+    made, left = [], []
+    for book in json.load(open(os.path.join(src, "Books.json"))):
+        slug = book.lower().replace(" ", "-")
+        data_file = os.path.join(tmp, slug + ".bin")
+        subprocess.run([sys.executable, os.path.join(HERE, "pack.py"), src, data_file, "--ref",
+                        os.path.join(tmp, slug + ".txt"), "--books", book], check=True, stdout=subprocess.DEVNULL)
+        data = open(data_file, "rb").read()
+        name = SHORT.get(book.upper(), book.upper())
+        assert len(name) <= 12, name
+        chapters = data[6] | data[7] << 8
+        rows = ",\n".join(",".join(str(b) for b in data[j:j + 64]) for j in range(0, len(data), 64))
+        text = ("// %s, King James Version, for Open UV-5R Mini. Made by tools/mkbooks.py from src/ and the packed\n"
+                "// text: do not edit.\n%s\n"
+                "const unsigned char kText[%d] = {\n%s\n};\nconst unsigned kTextLen = %d;\n\n%s"
+                % (book, code, len(data), rows, len(data), reader.replace("@NAME@", name)))
+        if len(data) > TEXT_MAX or len(text) > SOURCE_MAX:
+            left.append((book, len(data)))
+            continue
+        made.append((book, name, len(data)))
+        if only_list:
+            continue
+        folder = os.path.join(out, slug)
+        os.makedirs(folder)
+        open(os.path.join(folder, slug + ".c"), "w").write(text)
+        man = {"name": name, "title": "%s (KJV)" % book, "version": version, "author": "@kuydigital",
+               "category": "Books",
+               "description": "%s in the King James Version, %d chapter%s. Chapters and verses open like a tree; "
+                              "a verse opens the text. UP/DOWN turn the page, 2 and 8 go a verse back or on, "
+                              "4 and 6 a chapter. The text is inside the app."
+                              % (book, chapters, "" if chapters == 1 else "s"),
+               "system": "1.0.18"}
+        open(os.path.join(folder, "manifest.json"), "w").write(json.dumps(man, indent=2) + "\n")
+    print("%d books fit in one app each: %s" % (len(made), ", ".join(m[0] for m in made)))
+    print("%d do not: %s" % (len(left), ", ".join("%s (%d KB)" % (b, n // 1024) for b, n in left)))
+    assert len(set(m[1] for m in made)) == len(made)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,6 @@
-# KJV Bible app for Open UV-5R Mini
+# KJV Bible apps for Open UV-5R Mini
 
-A King James Bible reader that runs as a user app on the
+King James Bible books, each a reader app of its own, that run as user apps on the
 [Open UV-5R Mini](https://megathelegend.github.io/Open-UV5R-Mini/) firmware
 (Baofeng UV-5R Mini handheld). Owner: Oliver Kuy (@kuydigital).
 
@@ -62,76 +62,96 @@ Oliver's decisions:
   is short and fast; his radio has other apps and may not have room for the
   New Testament. This is what `main` is.
 
-Proverbs is small enough (37 KB packed) to be inside the reader app itself,
-so `main` is one app with no packs and no reading of the shelf. If the text
-grows past what one 48 KB app holds, go back to the packs on `new-testament`,
-or to a real data area if the maintainer adds one.
+- 2027-01-01 (afternoon), after Proverbs worked on his radio: make every book
+  that does not need splitting an app of its own, so people install the books
+  they want. That is 47 of the 66 books, and what `main` is now.
+
+A book's text is inside its app, so there are no packs and no reading of the
+shelf. The 19 books too big for one 48 KB app (Genesis, Exodus, Leviticus,
+Numbers, Deuteronomy, 1 and 2 Samuel, 1 and 2 Kings, 1 and 2 Chronicles, Job,
+Psalms, Isaiah, Jeremiah, Ezekiel, Matthew, Luke, Acts) are not made. Oliver
+has not asked for them; they would need parts, the packs on `new-testament`,
+or a real data area if the maintainer adds one (issue 250, where Oliver's
+comment of 2027-01-01 asks whether a set of book apps is a fair use).
 
 ## How it is built
 
-- `tools/pack.py` makes the data file (`build/kjv.bin`) from a clone of
+- `src/` is the reader, once: `reader.c.in` (the four app functions, the tree,
+  the reading view; `@NAME@` is the app's name), `bible.c` and `inflate.c`
+  (plain C, no radio calls, tested on a PC). Change the reader here only.
+- `tools/pack.py` packs books from a clone of
   https://github.com/aruljohn/Bible-kjv (the source text is not kept in this
-  repo). `--books` names the books; the default is Proverbs: 31 chapters,
-  915 verses, 37,832 bytes. Text is in capitals, one verse per line with its
-  number, in raw-deflate blocks of 4,096 bytes, with an index of chapters and
-  of every verse. The format is at the top of that file.
-- `tools/embed.py` writes the data file as `kjv-bible/text.c`. Do not edit
-  that file by hand. `tests/run.sh` runs both tools, so it is always current.
-- `kjv-bible/` is the app: `kjv.c` (the four app functions, the tree, the
-  reading view), `bible.c` and `inflate.c` (plain C, no radio calls, tested on
-  a PC), `text.c` (the text). Image 43.3 KB of the 48 KB an app may have, so
-  it runs from the big run slot (system 1.0.18 or newer); 13 shelf sectors.
-  All its sources together are about 160,000 characters of the 200,000 allowed.
-  Working memory `BIBLE_WORK` (5,632 bytes) comes from the scratch buffer.
-- Navigation as Oliver asked: a tree of books, chapters and verses (`+`/`-`),
-  the open book and chapter pinned at the top; MENU opens or closes, or opens
-  the text at a verse; digits jump to a verse of the open chapter, else to a
-  chapter; EXIT goes up a level. With one book it is open from the start and
-  EXIT on a chapter leaves the app. Reading: UP/DOWN page, 2/8 verse,
-  4/6 chapter, EXIT back to the tree. The place last read is kept (storage
-  feature) and the tree opens on it.
-- The title bar shows 14 characters in all (title plus the text at its right).
+  repo): capitals, one verse per line with its number, raw-deflate blocks of
+  4,096 bytes, an index of chapters and of every verse. The format is at the
+  top of that file.
+- `tools/mkbooks.py` makes `books/<book>/<book>.c` and its `manifest.json` for
+  every book that fits: the reader, the two C files and the packed text joined
+  into ONE file. One file per app because the Apps page looks at no more than
+  60 C files of a repository (upstream `web/lib/repos.js`, `MAX_FILES`); the
+  repo has 50 (47 books, 2 in `src/`, 1 test). Do not edit `books/` by hand,
+  and do not add C files carelessly. `tests/run.sh` runs it.
+- App names are the book names in capitals, at most 12 characters, so five are
+  shortened: SONG OF SOL, 1 CORINTH, 2 CORINTH, 1 THESS, 2 THESS. The title in
+  the list is "KJV BIBLE" in every app; the book's full name is its first row.
+- Sizes with the firmware's compiler: images from 6.4 KB (2 John) to 47.9 KB
+  (John) of 49,152 bytes; sources up to 177,664 of 200,000 characters (John).
+  Apps over 16 KB need the big run slot (system 1.0.18 or newer). All 47
+  together would take 318 sectors, more than the shelf's 255: nobody can
+  install all of them at once. Working memory `BIBLE_WORK` (5,632 bytes) comes
+  from the scratch buffer.
+- Navigation as Oliver asked: a tree of chapters and verses (`+`/`-`), the
+  book and open chapter pinned at the top; MENU opens or closes, or opens the
+  text at a verse; digits jump to a verse of the open chapter, else to a
+  chapter; EXIT goes up a level and, on a chapter, leaves the app. Reading:
+  UP/DOWN page, 2/8 verse, 4/6 chapter, EXIT back to the tree. The place last
+  read is kept (storage feature, one record per app) and the tree opens on it.
+- The title bar shows 14 characters in all (title plus the text at its right),
+  so a long name is cut while reading ("SONG OF SO 1 V2").
 
 ## What has been tested, and what has not
 
-- PC: `tests/run.sh` (every chapter, verse and screen line against the source text).
-- Emulator, with the firmware built from upstream `461e69d` (2026-12-31): the
-  app built with the firmware's own compiler, opened, and driven through the
-  tree, reading, verse and chapter keys, the last verse, leaving and reopening
-  (the kept place comes back). Screens: `docs/emulator-screens.png`.
-- Radio (2027-01-01): Oliver installed version 0.2 (Proverbs) from the Apps
-  page on his radio, which runs the latest Open UV-5R Mini, and reported
-  "installed without issues and works perfectly". He did not say how fast
-  pages turn, and no timing was measured.
+- PC: `tests/run.sh` checks every chapter, verse and screen line of all 47
+  books against the source text (2027-01-01: all passed).
+- Firmware's own compiler (upstream `461e69d`): all 47 apps build.
+- Emulator (same firmware): three of the 47 were opened and driven through the
+  list, reading, page, next chapter and back: JUDE (one chapter), JOHN (the
+  biggest) and SONG OF SOL (a shortened name). Screens:
+  `docs/emulator-screens.png`. The other 44 were not run in the emulator.
+- Radio (2027-01-01): Oliver installed version 0.2, then one app named
+  KJV BIBLE holding Proverbs, from the Apps page on his radio (latest Open
+  UV-5R Mini) and reported "installed without issues and works perfectly". He
+  did not say how fast pages turn, and no timing was measured. None of the 47
+  apps of version 0.3 has been on a radio yet, and the Apps page has not been
+  seen listing them.
 - The New Testament version (branch `new-testament`) has only run in the
   emulator, never on a radio. The browser IDE is not tested.
-- Measured on a PC, packed sizes of all 66 books: 47 fit in one app each
-  (about 42 KB of text beside the reader's code); 19 need two or three parts
-  (Psalms, Isaiah and Jeremiah three), 88 apps in all; 1.7 MB together.
 
 ## Building and testing
 
 - PC tests: `sh tests/run.sh PATH_TO_Bible-kjv` (gcc with sanitizers). It also
-  repacks the text and rewrites `kjv-bible/text.c`.
+  makes `books/` again from `src/`.
 - The real build needs a clone of the firmware with `build/site/toolchain/`
   holding `llvm.wasm.gz` and `clang-include.json` (from the release
   `build-dependencies` of MegaTheLEGEND/UV-5R-Mini-Apps) and
   `libclang_rt.builtins.a` (from pi32v2-llvm, `sh tools/fetch_toolchain.sh`).
-  In that clone: `node <this repo>/tools/build.mjs <this repo>` builds every
-  app folder here and writes `build/ext.bin`, an external flash with them on the shelf.
+  In that clone: `SHELF="JUDE,JOHN" node <this repo>/tools/build.mjs <this repo>`
+  builds every book and writes `build/ext.bin`, an external flash with the
+  apps named in SHELF on the shelf.
 - Emulator: in the firmware clone, `make TOOLCHAIN=<pi32v2-llvm>/bin`, unpack
   `pi32v2-isa` (same release), then
-  `PI32V2_ISA=... PI32V2_TOOLS=... node <this repo>/tools/emu.mjs <this repo>/build "name:KEY KEY" ...`
-  and `python3 tools/shots.py build/shots out.png` to see the screens.
+  `APP="JUDE" PI32V2_ISA=... PI32V2_TOOLS=... node <this repo>/tools/emu.mjs <this repo>/build "open:LAMP" "name:KEY KEY" ...`
+  (the first step presses LAMP, which opens the app) and
+  `python3 tools/shots.py build/shots out.png` to see the screens.
 - Logic that does not touch the radio stays in `bible.c`/`inflate.c`, plain C.
-- Raise `APP_VERSION` in `kjv.c` and `version` in `manifest.json` together.
+- `APP_VERSION` in `src/reader.c.in` is the version of every book;
+  `mkbooks.py` writes it into each manifest. Raise it with every change.
 - Nothing counts as working on a radio until Oliver has installed and
   tried it. Say plainly which of the three it was: PC test, emulator, radio.
 
 ## Sharing
 
 The firmware's Apps page installs apps from public GitHub repositories only.
-Each app folder here has the `manifest.json` that page reads. Oliver made this
+Each folder under `books/` has the `manifest.json` that page reads. Oliver made this
 repo public on 2027-01-01 for that. Everything pushed here is public: no
 secrets, and nothing of his that is not meant to be seen. The link that offers
 the repo on the Apps page:
