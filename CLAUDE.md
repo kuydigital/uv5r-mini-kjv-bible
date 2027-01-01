@@ -114,7 +114,9 @@ commit `6b29d75` (2026-12-31):
 - Not measured: how long unpacking one 4 KB block takes on the radio. The
   firmware wants no function to run longer than about 20 ms; if it is too
   slow, unpack over several ticks or use smaller blocks.
-- Not tested: installing through the Apps page or the browser IDE.
+- Apps page (2027-01-01, in Chrome): the link above finds the repo and lists
+  all ten apps with their descriptions. Adding it and installing on a radio
+  are not tested; neither is the browser IDE.
 
 ## Building and testing
 
@@ -137,8 +139,11 @@ commit `6b29d75` (2026-12-31):
 ## Sharing
 
 The firmware's Apps page installs apps from public GitHub repositories only.
-Each app folder here has the `manifest.json` that page reads. This repo is
-private. Ask Oliver before making it public.
+Each app folder here has the `manifest.json` that page reads. Oliver made this
+repo public on 2027-01-01 for that. Everything pushed here is public: no
+secrets, and nothing of his that is not meant to be seen. The link that offers
+the repo on the Apps page:
+https://megathelegend.github.io/Open-UV5R-Mini/remote.html?add=kuydigital/uv5r-mini-kjv-bible
 
 ## Skills in this repo
 

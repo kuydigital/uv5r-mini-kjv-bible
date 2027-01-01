@@ -21,6 +21,12 @@ There are ten apps, and the radio needs all of them (system 1.0.18 or newer):
 
 Together they take 130 of the 255 sectors the radio has for apps.
 
+## Installing
+
+Open [this link](https://megathelegend.github.io/Open-UV5R-Mini/remote.html?add=kuydigital/uv5r-mini-kjv-bible)
+in Chrome, add the repository, connect the radio, and install KJV BIBLE and
+KJV NT 1 to 9.
+
 ## Keys
 
 In the list: UP and DOWN move, MENU opens or closes a book or chapter, or
