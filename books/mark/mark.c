@@ -1035,22 +1035,32 @@ const unsigned char kText[35590] = {
 const unsigned kTextLen = 35590;
 
 // The reader: the tree of chapters and verses, and the reading view. tools/mkbooks.py joins it with inflate.c,
-// bible.c and one book's packed text into one file per book (books/<book>/<book>.c); KJV MARK becomes the app's name.
+// bible.c and one book's packed text into one file per book (books/<book>/<book>.c); KJV MARK becomes the app's name
+// and the list's title is filled in too. tools/mksurvival.py makes a manual the same way and puts its own lines
+// below, where EXTRA is between two @ signs: MANUAL, the words for a chapter and a verse, the titles of the
+// chapters and the cover.
 // The branch new-testament has the version that reads a longer text out of data packs in the external flash.
 #include "app/userapp.h"
 #include "app/scratch.h"
 
-#define APP_VERSION "0.4"   // raise it when you change the app
+#define APP_VERSION "0.5"   // raise it when you change the app
 
 #define ROWS        10
 #define NUM_GAP_MS  1500u           // a typed number starts again after this long
 #define SAVE_KEY    0x314A4B4Bu     // "KKJ1": what leave() keeps
 
-enum { LOADING, MISSING, TREE, READING };   // 0 is LOADING: the variables are zero when the app opens
+enum { LOADING, MISSING, TREE, READING, COVER };   // 0 is LOADING: the variables are zero when the app opens
 
 extern const unsigned char kText[];
 extern const unsigned      kTextLen;
 enum { BOOK, CHAPTER, VERSE };
+
+
+#ifndef MANUAL
+#define UNIT_CHAPTERS " CH"         // after a number, at the title's right
+#define UNIT_VERSES   " V"
+#define UNIT_VERSE    "V"           // before the number of the verse being read
+#endif
 
 static Bible        s_b;
 static BibleChapter s_c;            // the open chapter (tree), the chapter being read (reading)
@@ -1061,7 +1071,7 @@ static uint16_t     s_num;          // the number typed so far
 static uint8_t      s_mode;
 static uint8_t      s_book, s_ch;   // tree: the open book + 1 and open chapter, 0 for none; reading: the same, both set
 static uint8_t      s_nch;          // chapters of the open book
-static bool         s_redraw, s_title;
+static bool         s_redraw, s_title, s_wipe;
 static uint8_t      s_last_book, s_last_ch;   // the place last read (book + 1, 0: none), which leave() keeps
 static uint32_t     s_last_pos, s_kept_pos;   // and what the radio has kept already, not to write it again
 
@@ -1175,7 +1185,11 @@ static void draw_row(int r, int kind, unsigned num, bool sel)
 			Put(o, name);
 	} else if (kind == CHAPTER) {
 		o = Put(o, s_ch == num ? " - " : " + ");
-		PutInt(o, (int)num);
+		o = PutInt(o, (int)num);
+#ifdef MANUAL
+		*o++ = ' ';
+		Put(o, kTitles[kFirst[s_book - 1u] + num - 1u]);
+#endif
 	} else {
 		uint32_t at = BIBLE_Verse(&s_b, &s_c, num);
 		int32_t  n = BIBLE_Text(&s_b, at, (uint8_t *)b + 2, BIBLE_COLS - 2u);
@@ -1210,9 +1224,9 @@ static void draw_tree(bool full)
 	if (full || s_title) {
 		right[0] = 0;
 		if (s_book && s_ch)
-			Put(PutInt(right, s_c.verses), " V");
+			Put(PutInt(right, s_c.verses), UNIT_VERSES);
 		else if (s_book)
-			Put(PutInt(right, s_nch), " CH");
+			Put(PutInt(right, s_nch), UNIT_CHAPTERS);
 		UI_TitleBar("KJV BIBLE", right);
 		s_title = false;
 	}
@@ -1317,7 +1331,7 @@ static void draw_reading(bool full)
 	uint32_t pos = s_pos;
 
 	if (full || s_title) {
-		o = Put(right, "V");
+		o = Put(right, UNIT_VERSE);
 		PutInt(o, (int)BIBLE_VerseAt(&s_b, &s_c, s_pos));
 		name[0] = 0;
 		BIBLE_Book(&s_b, s_book - 1u, name, &n);
@@ -1383,6 +1397,9 @@ static void start(void)
 		s_last_pos = s_kept_pos = s_pos;
 		s_cur = (uint16_t)row_of_verse(BIBLE_VerseAt(&s_b, &s_c, s_pos));
 	}
+#ifdef MANUAL
+	s_mode = COVER;                                           /* until a key */
+#endif
 }
 
 static void enter(void)
@@ -1527,14 +1544,17 @@ static AppsResult_t key(KEY_Code_t k)
 		key_reading(k);
 	else if (k == KEY_ACT_EXIT)
 		return APPS_EXIT;
+	else if (s_mode == COVER)
+		s_mode = TREE, s_wipe = true;
 	return APPS_STAY;
 }
 
 static AppsResult_t tick(bool full)
 {
-	if (full) {
+	if (full || s_wipe) {
 		Clear("KJV BIBLE", "");
 		s_title = true;
+		s_wipe = false;
 	}
 	if (s_mode == LOADING) {
 		start();
@@ -1552,6 +1572,10 @@ static AppsResult_t tick(bool full)
 	} else if (s_mode == READING) {
 		draw_reading(full);
 	}
+#ifdef MANUAL
+	else if (s_mode == COVER)
+		draw_cover();
+#endif
 	return APPS_STAY;
 }
 

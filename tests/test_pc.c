@@ -48,7 +48,7 @@ int main(int argc, char **argv)
 	CHECK(sizeof(InfWork) == 1536, "InfWork is %u bytes", (unsigned)sizeof(InfWork));
 	CHECK(BIBLE_Open(&b, rd, 0, work) == 0, "open");
 	CHECK(b.text_len == (uint32_t)reflen, "text length %u, reference %ld", b.text_len, reflen);
-	CHECK(b.books == 1, "books %u", b.books);
+	CHECK(b.books >= 1, "books %u", b.books);
 
 	/* 1. the whole text, in pieces of an odd size, is the reference byte for byte */
 	for (uint32_t pos = 0; pos < b.text_len;) {

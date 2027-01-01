@@ -32,6 +32,26 @@ def read(name):
     return open(os.path.join(ROOT, "src", name)).read()
 
 
+LOCAL = re.compile(r'^#include "(bible|inflate)\.h"\n', re.M)
+
+
+def version():
+    return re.search(r'#define APP_VERSION "([^"]+)"', read("reader.c.in")).group(1)
+
+
+def source(what, data, name, title="KJV BIBLE", extra="", verse="VERSE", chapter="CHAPTER"):
+    """One app's C file: the reader's code, the packed text `data` and the reader, as the app `name`."""
+    code = "\n".join(LOCAL.sub("", read(n)) for n in ("inflate.h", "bible.h", "inflate.c", "bible.c"))
+    reader = LOCAL.sub("", read("reader.c.in"))
+    for a, b in (("@NAME@", name), ("@TITLE@", title), ("@EXTRA@", extra), ("@VERSE@", verse), ("@CHAPTER@", chapter)):
+        reader = reader.replace(a, b)
+    rows = ",\n".join(",".join(str(b) for b in data[j:j + 64]) for j in range(0, len(data), 64))
+    return ("// %s, for Open UV-5R Mini. Made by tools/%s from src/ and the packed\n"
+            "// text: do not edit.\n%s\n"
+            "const unsigned char kText[%d] = {\n%s\n};\nconst unsigned kTextLen = %d;\n\n%s"
+            % (what, "mksurvival.py" if extra else "mkbooks.py", code, len(data), rows, len(data), reader))
+
+
 def main():
     args = sys.argv[1:]
     only_list = "--list" in args
@@ -39,16 +59,13 @@ def main():
     if len(args) != 1:
         sys.exit(__doc__)
     src = args[0]
-    reader = read("reader.c.in")
-    version = re.search(r'#define APP_VERSION "([^"]+)"', reader).group(1)
-    local = re.compile(r'^#include "(bible|inflate)\.h"\n', re.M)
-    code = "\n".join(local.sub("", read(n)) for n in ("inflate.h", "bible.h", "inflate.c", "bible.c"))
-    reader = local.sub("", reader)
     out = os.path.join(ROOT, "books")
     tmp = os.path.join(ROOT, "build")
     os.makedirs(tmp, exist_ok=True)
     if not only_list:
-        shutil.rmtree(out, ignore_errors=True)
+        for d in os.listdir(out) if os.path.isdir(out) else []:   # all but a manual's folder (tools/mksurvival.py)
+            if d != "survival":
+                shutil.rmtree(os.path.join(out, d))
     made, left = [], []
     for book in json.load(open(os.path.join(src, "Books.json"))):
         slug = book.lower().replace(" ", "-")
@@ -58,11 +75,7 @@ def main():
         data = open(data_file, "rb").read()
         name = PREFIX + SHORT.get(book.upper(), book.upper())
         chapters = data[6] | data[7] << 8
-        rows = ",\n".join(",".join(str(b) for b in data[j:j + 64]) for j in range(0, len(data), 64))
-        text = ("// %s, King James Version, for Open UV-5R Mini. Made by tools/mkbooks.py from src/ and the packed\n"
-                "// text: do not edit.\n%s\n"
-                "const unsigned char kText[%d] = {\n%s\n};\nconst unsigned kTextLen = %d;\n\n%s"
-                % (book, code, len(data), rows, len(data), reader.replace("@NAME@", name)))
+        text = source("%s, King James Version" % book, data, name)
         if len(data) > TEXT_MAX or len(text) > SOURCE_MAX:
             left.append((book, len(data)))
             continue
@@ -73,7 +86,7 @@ def main():
         folder = os.path.join(out, slug)
         os.makedirs(folder)
         open(os.path.join(folder, slug + ".c"), "w").write(text)
-        man = {"name": name, "title": "%s (KJV)" % book, "version": version, "author": "@kuydigital",
+        man = {"name": name, "title": "%s (KJV)" % book, "version": version(), "author": "@kuydigital",
                "category": "Books",
                "description": "%s in the King James Version, %d chapter%s. Chapters and verses open like a tree; "
                               "a verse opens the text. UP/DOWN turn the page, 2 and 8 go a verse back or on, "
