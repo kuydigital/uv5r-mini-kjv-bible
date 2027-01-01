@@ -4,8 +4,7 @@ The book of Proverbs (King James Version) as an app for the
 [Open UV-5R Mini](https://megathelegend.github.io/Open-UV5R-Mini/) firmware,
 by Oliver Kuy.
 
-Status: it runs in the firmware's emulator. It has not been installed on a
-radio yet.
+Status: version 0.2 is installed and working on a radio.
 
 ![Screens from the emulator](docs/emulator-screens.png)
 

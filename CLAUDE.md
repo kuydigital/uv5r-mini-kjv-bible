@@ -99,13 +99,15 @@ or to a real data area if the maintainer adds one.
   app built with the firmware's own compiler, opened, and driven through the
   tree, reading, verse and chapter keys, the last verse, leaving and reopening
   (the kept place comes back). Screens: `docs/emulator-screens.png`.
-- Not on a radio. Nothing here has been installed on real hardware.
-- Not measured: how long unpacking one 4 KB block takes on the radio. The
-  firmware wants no function to run longer than about 20 ms; if it is too
-  slow, unpack over several ticks or use smaller blocks.
-- Apps page (2027-01-01, in Chrome): the link in "Sharing" found the repo and
-  listed its apps (then the ten of the New Testament version). Installing on
-  a radio is not tested; neither is the browser IDE.
+- Radio (2027-01-01): Oliver installed version 0.2 (Proverbs) from the Apps
+  page on his radio, which runs the latest Open UV-5R Mini, and reported
+  "installed without issues and works perfectly". He did not say how fast
+  pages turn, and no timing was measured.
+- The New Testament version (branch `new-testament`) has only run in the
+  emulator, never on a radio. The browser IDE is not tested.
+- Measured on a PC, packed sizes of all 66 books: 47 fit in one app each
+  (about 42 KB of text beside the reader's code); 19 need two or three parts
+  (Psalms, Isaiah and Jeremiah three), 88 apps in all; 1.7 MB together.
 
 ## Building and testing
 
