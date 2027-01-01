@@ -21,8 +21,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 TEXT_MAX = 42552        # 49,152 less the reader's code (about 5,500 bytes) and some room
 SOURCE_MAX = 200000
-SHORT = {"SONG OF SOLOMON": "SONG OF SOL", "1 CORINTHIANS": "1 CORINTH", "2 CORINTHIANS": "2 CORINTH",
-         "1 THESSALONIANS": "1 THESS", "2 THESSALONIANS": "2 THESS"}
+PREFIX = "KJV "         # every app's name starts with it; a name has 12 characters at most, so 8 are the book's
+SHORT = {"ECCLESIASTES": "ECCLES", "SONG OF SOLOMON": "SONG", "LAMENTATIONS": "LAMENT", "ZEPHANIAH": "ZEPHAN",
+         "ZECHARIAH": "ZECHAR", "1 CORINTHIANS": "1 COR", "2 CORINTHIANS": "2 COR", "GALATIANS": "GALAT",
+         "EPHESIANS": "EPHES", "PHILIPPIANS": "PHILIPP", "COLOSSIANS": "COLOSS", "1 THESSALONIANS": "1 THESS",
+         "2 THESSALONIANS": "2 THESS", "1 TIMOTHY": "1 TIM", "2 TIMOTHY": "2 TIM", "REVELATION": "REVEL"}
 
 
 def read(name):
@@ -53,8 +56,7 @@ def main():
         subprocess.run([sys.executable, os.path.join(HERE, "pack.py"), src, data_file, "--ref",
                         os.path.join(tmp, slug + ".txt"), "--books", book], check=True, stdout=subprocess.DEVNULL)
         data = open(data_file, "rb").read()
-        name = SHORT.get(book.upper(), book.upper())
-        assert len(name) <= 12, name
+        name = PREFIX + SHORT.get(book.upper(), book.upper())
         chapters = data[6] | data[7] << 8
         rows = ",\n".join(",".join(str(b) for b in data[j:j + 64]) for j in range(0, len(data), 64))
         text = ("// %s, King James Version, for Open UV-5R Mini. Made by tools/mkbooks.py from src/ and the packed\n"
@@ -64,6 +66,7 @@ def main():
         if len(data) > TEXT_MAX or len(text) > SOURCE_MAX:
             left.append((book, len(data)))
             continue
+        assert len(name) <= 12, name
         made.append((book, name, len(data)))
         if only_list:
             continue

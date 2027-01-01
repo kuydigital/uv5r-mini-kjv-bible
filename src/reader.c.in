@@ -5,7 +5,7 @@
 #include "app/scratch.h"
 #include "bible.h"
 
-#define APP_VERSION "0.3"   // raise it when you change the app
+#define APP_VERSION "0.4"   // raise it when you change the app
 
 #define ROWS        10
 #define NUM_GAP_MS  1500u           // a typed number starts again after this long

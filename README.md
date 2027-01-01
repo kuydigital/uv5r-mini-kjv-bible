@@ -5,9 +5,9 @@ Books of the King James Version as apps for the
 by Oliver Kuy. Each book is an app of its own, so you install the ones you
 want.
 
-Status: the Proverbs app of version 0.2 is installed and working on a radio.
-The 47 apps of version 0.3 pass their PC tests and build; three of them were
-run in the firmware's emulator. None of them has been on a radio yet.
+Status: Proverbs (version 0.2) and James (version 0.3) were installed and
+work on a radio. The 47 apps of version 0.4, which only changes their names,
+pass their PC tests and build; none of them has been on a radio yet.
 
 ![Screens from the emulator](docs/emulator-screens.png)
 
@@ -31,7 +31,7 @@ with the whole New Testament in one reader and nine apps that hold its text.
 
 Open [this link](https://megathelegend.github.io/Open-UV5R-Mini/remote.html?add=kuydigital/uv5r-mini-kjv-bible)
 in Chrome, add the repository, connect the radio, and install the books you
-want. Each app is named after its book (PROVERBS, JOHN, 1 CORINTH, ...).
+want. Each app is named KJV and its book (KJV PROVERBS, KJV JOHN, KJV 1 COR, ...).
 
 ## Keys
 

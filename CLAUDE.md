@@ -90,8 +90,11 @@ comment of 2027-01-01 asks whether a set of book apps is a fair use).
   60 C files of a repository (upstream `web/lib/repos.js`, `MAX_FILES`); the
   repo has 50 (47 books, 2 in `src/`, 1 test). Do not edit `books/` by hand,
   and do not add C files carelessly. `tests/run.sh` runs it.
-- App names are the book names in capitals, at most 12 characters, so five are
-  shortened: SONG OF SOL, 1 CORINTH, 2 CORINTH, 1 THESS, 2 THESS. The title in
+- App names are "KJV " plus the book in capitals (Oliver's choice, 2027-01-01:
+  the radio's Apps menu has no folders, and a name has at most 12 characters,
+  so "BIBLE - JAMES" does not fit). Books over 8 letters are shortened: ECCLES,
+  SONG, LAMENT, ZEPHAN, ZECHAR, 1 COR, 2 COR, GALAT, EPHES, PHILIPP, COLOSS,
+  1 THESS, 2 THESS, 1 TIM, 2 TIM, REVEL (`SHORT` in `mkbooks.py`). The title in
   the list is "KJV BIBLE" in every app; the book's full name is its first row.
 - Sizes with the firmware's compiler: images from 6.4 KB (2 John) to 47.9 KB
   (John) of 49,152 bytes; sources up to 177,664 of 200,000 characters (John).
@@ -113,17 +116,18 @@ comment of 2027-01-01 asks whether a set of book apps is a fair use).
 - PC: `tests/run.sh` checks every chapter, verse and screen line of all 47
   books against the source text (2027-01-01: all passed).
 - Firmware's own compiler (upstream `461e69d`): all 47 apps build.
-- Emulator (same firmware): three of the 47 were opened and driven through the
-  list, reading, page, next chapter and back: JUDE (one chapter), JOHN (the
-  biggest) and SONG OF SOL (a shortened name). Screens:
-  `docs/emulator-screens.png`. The other 44 were not run in the emulator.
-- Radio (2027-01-01): Oliver installed version 0.2, then one app named
-  KJV BIBLE holding Proverbs, from the Apps page on his radio (latest Open
-  UV-5R Mini) and reported "installed without issues and works perfectly". He
-  did not say how fast pages turn, and no timing was measured. None of the 47
-  apps of version 0.3 has been on a radio yet.
+- Emulator (same firmware): version 0.3, three apps (Jude with one chapter,
+  John the biggest, Song of Solomon) through the list, reading, page, next
+  chapter and back, screens in `docs/emulator-screens.png`; version 0.4, KJV
+  JAMES and KJV 1 COR opened, read and moved a chapter on. The others were not
+  run in the emulator.
+- Radio (2027-01-01): Oliver installed version 0.2 (one app named KJV BIBLE
+  holding Proverbs) and reported "installed without issues and works
+  perfectly", then JAMES of version 0.3 "with no problems". He did not say how
+  fast pages turn, and no timing was measured. No app of version 0.4 (the
+  KJV names) has been on a radio yet.
 - Apps page (2027-01-01, in Chrome on Oliver's Mac, no radio connected): it
-  lists all 47 under "kuydigital's", version 0.3.
+  listed all 47 of version 0.3 under "kuydigital's". Version 0.4 not looked at.
 - The New Testament version (branch `new-testament`) has only run in the
   emulator, never on a radio. The browser IDE is not tested.
 
@@ -135,12 +139,12 @@ comment of 2027-01-01 asks whether a set of book apps is a fair use).
   holding `llvm.wasm.gz` and `clang-include.json` (from the release
   `build-dependencies` of MegaTheLEGEND/UV-5R-Mini-Apps) and
   `libclang_rt.builtins.a` (from pi32v2-llvm, `sh tools/fetch_toolchain.sh`).
-  In that clone: `SHELF="JUDE,JOHN" node <this repo>/tools/build.mjs <this repo>`
+  In that clone: `SHELF="KJV JUDE,KJV JOHN" node <this repo>/tools/build.mjs <this repo>`
   builds every book and writes `build/ext.bin`, an external flash with the
   apps named in SHELF on the shelf.
 - Emulator: in the firmware clone, `make TOOLCHAIN=<pi32v2-llvm>/bin`, unpack
   `pi32v2-isa` (same release), then
-  `APP="JUDE" PI32V2_ISA=... PI32V2_TOOLS=... node <this repo>/tools/emu.mjs <this repo>/build "open:LAMP" "name:KEY KEY" ...`
+  `APP="KJV JUDE" PI32V2_ISA=... PI32V2_TOOLS=... node <this repo>/tools/emu.mjs <this repo>/build "open:LAMP" "name:KEY KEY" ...`
   (the first step presses LAMP, which opens the app) and
   `python3 tools/shots.py build/shots out.png` to see the screens.
 - Logic that does not touch the radio stays in `bible.c`/`inflate.c`, plain C.

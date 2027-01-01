@@ -580,12 +580,12 @@ const unsigned char kText[6490] = {
 const unsigned kTextLen = 6490;
 
 // The reader: the tree of chapters and verses, and the reading view. tools/mkbooks.py joins it with inflate.c,
-// bible.c and one book's packed text into one file per book (books/<book>/<book>.c); SONG OF SOL becomes the app's name.
+// bible.c and one book's packed text into one file per book (books/<book>/<book>.c); KJV SONG becomes the app's name.
 // The branch new-testament has the version that reads a longer text out of data packs in the external flash.
 #include "app/userapp.h"
 #include "app/scratch.h"
 
-#define APP_VERSION "0.3"   // raise it when you change the app
+#define APP_VERSION "0.4"   // raise it when you change the app
 
 #define ROWS        10
 #define NUM_GAP_MS  1500u           // a typed number starts again after this long
@@ -1100,5 +1100,5 @@ static AppsResult_t tick(bool full)
 	return APPS_STAY;
 }
 
-USER_APP("SONG OF SOL", enter, key, tick, leave,
+USER_APP("KJV SONG", enter, key, tick, leave,
          "IN THE LIST\nUP/DN  MOVE\nMENU   OPEN, CLOSE\n0-9    JUMP TO NO.\nEXIT   UP A LEVEL\nREADING\nUP/DN  PAGE\n2 8    VERSE\n4 6    CHAPTER\nEXIT   THE LIST");

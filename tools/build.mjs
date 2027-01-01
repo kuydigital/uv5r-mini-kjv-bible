@@ -2,7 +2,7 @@
 // firmware's emulator with the apps named in SHELF on the shelf (all of them do not fit: the shelf has 255 sectors).
 //
 //   cd <a clone of MegaTheLEGEND/Open-UV5R-Mini>          (with build/site/toolchain in it, see README)
-//   SHELF="JUDE,JOHN" node <this repo>/tools/build.mjs <this repo> [out folder]      (default SHELF: PROVERBS)
+//   SHELF="KJV JUDE,KJV JOHN" node <this repo>/tools/build.mjs <this repo> [out folder]      (default SHELF: KJV PROVERBS)
 import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -12,7 +12,7 @@ const { buildCode, extImage } = await import(pathToFileURL(`${fw}/tests/userbuil
 const { joinFiles } = await import(pathToFileURL(`${fw}/web/lib/appfiles.js`).href);
 
 const text = p => readFileSync(p, 'utf8').replace(/\r/g, '');
-const books = `${repo}/books`, shelf = (process.env.SHELF || 'PROVERBS').split(',');
+const books = `${repo}/books`, shelf = (process.env.SHELF || 'KJV PROVERBS').split(',');
 const folders = readdirSync(books).filter(n => existsSync(`${books}/${n}/manifest.json`))
   .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 const mods = [];
