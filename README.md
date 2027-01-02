@@ -5,6 +5,8 @@ Books of the King James Version as apps for the
 by Oliver Kuy. Each book is an app of its own, so you install the ones you
 want.
 
+Website: https://kuydigital.github.io/uv5r-reader-apps/
+
 Status: Proverbs (version 0.2) and James (version 0.3) were installed and
 work on a radio. The apps of version 0.5 pass their PC tests and build; none
 of them has been on a radio yet.
